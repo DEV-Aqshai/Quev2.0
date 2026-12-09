@@ -8,6 +8,9 @@ Que turns a question into a structured visual lesson with browser narration and 
 - Manual model ID entry for providers where model discovery is unavailable
 - Structured JSON lesson generation (title, description, ordered scenes, visual instructions, narration and exact subtitles)
 - Canvas renderer for explanations, bullet lists, equations and conceptual diagrams
+- AI-authored SVG drawings (rectangles, circles, ellipses, lines and labels) positioned on a normalized 1000×560 canvas
+- GSAP scene entrance animations, with a reduced-motion preference fallback
+- Wikimedia Commons image search with AI-defined x/y/width/height placement and visible source/license attribution
 - Browser-native text-to-speech using the Web Speech API
 - Scene-by-scene playback, pause/resume, restart, next scene, voice selection and speech rate
 - Scene outline navigation and lesson JSON export
@@ -58,18 +61,27 @@ The model is instructed to return one JSON object:
         "bullets": [],
         "equation": "",
         "nodes": [],
-        "takeaway": "The key idea to remember."
+        "takeaway": "The key idea to remember.",
+        "elements": [
+          { "type": "circle", "x": 120, "y": 120, "w": 160, "h": 160, "text": "", "fill": "#172b45", "stroke": "#80adf5", "strokeWidth": 3 },
+          { "type": "text", "x": 330, "y": 160, "w": 0, "h": 0, "text": "Label", "fill": "#e4efff", "stroke": "none", "fontSize": 28 }
+        ],
+        "images": [
+          { "query": "human heart anatomy diagram", "x": 600, "y": 80, "w": 300, "h": 360, "caption": "Human heart" }
+        ]
       }
     }
   ]
 }
 ```
 
-Supported visual types: `explain`, `bullets`, `equation`, `diagram`, and `comparison`. Each scene is narrated sequentially. Scene transitions are driven by the browser speech engine's utterance completion event rather than guessed word-count timers, reducing subtitle/audio drift.
+Supported visual types: `explain`, `bullets`, `equation`, `diagram`, and `comparison`. Each scene may also contain up to 30 SVG primitives and two Wikimedia Commons image requests. SVG coordinates use a 1000×560 viewBox; image x/y/width/height values use that same coordinate space. Image credits link to the Commons file page and show the available license label. GSAP is loaded from jsDelivr; if it is unavailable, static SVG drawings still render. Wikimedia Commons search requires an internet connection. Each scene is narrated sequentially. Scene transitions are driven by the browser speech engine's utterance completion event rather than guessed word-count timers, reducing subtitle/audio drift.
 
 ## Important limitations
 
 - Speech quality and available voices depend on the user's operating system and browser.
+- GSAP and Wikimedia Commons are external services; offline lessons still show text and SVG elements, but animation or remote images may be unavailable.
+- Wikimedia Commons search results can vary. The AI controls image placement, but the selected file is the best available search match rather than a guaranteed exact asset.
 - Browser speech synthesis does not provide reliable word-level timing across all browsers. Subtitles are synchronized per narration scene, not highlighted word by word.
 - Model JSON-mode support varies. If a selected model does not support JSON response mode, choose a compatible model. The parser also handles common fenced-JSON wrappers.
 - The API key is stored locally in the current browser profile. Clearing site data removes it.
