@@ -1,6 +1,6 @@
-# Que 2.0 — AI Learning Studio
+# QUEV — Quantum Units Explained Visually
 
-Que turns a question into a structured visual lesson with browser narration and synchronized subtitles. It uses Featherless AI's OpenAI-compatible Chat Completions API.
+QUEV (Quantum Units Explained Visually) turns a question into a structured visual lesson with browser narration and synchronized subtitles. It uses Featherless AI's OpenAI-compatible Chat Completions API.
 
 ## Features
 
