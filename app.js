@@ -168,12 +168,12 @@ function svgNode(tag,attrs={},textValue=""){const el=document.createElementNS(SV
 async function commonsImage(query){
   if(commonsCache.has(query))return commonsCache.get(query);
   const task=(async()=>{
-    const params=new URLSearchParams({action:"query",generator:"search",gsrsearch:"filetype:bitmap "+query,gsrnamespace:"6",gsrlimit:"5",prop:"imageinfo",iiprop:"url",iiurlwidth:"900",format:"json",origin:"*"});
+    const params=new URLSearchParams({action:"query",generator:"search",gsrsearch:"filetype:bitmap "+query,gsrnamespace:"6",gsrlimit:"5",prop:"imageinfo",iiprop:"url|extmetadata",iiurlwidth:"900",format:"json",origin:"*"});
     const response=await fetch("https://commons.wikimedia.org/w/api.php?"+params.toString());
     if(!response.ok)throw new Error("Wikimedia image search unavailable");
     const data=await response.json();const pages=Object.values(data.query?.pages||{});
     const page=pages.find(p=>p.imageinfo?.[0]?.thumburl||p.imageinfo?.[0]?.url);
-    return page?{url:page.imageinfo[0].thumburl||page.imageinfo[0].url,title:page.title}:null;
+    const info=page?.imageinfo?.[0];return info?{url:info.thumburl||info.url,title:page.title,license:info.extmetadata?.LicenseShortName?.value||"License details",artist:info.extmetadata?.Artist?.value||"",description:info.descriptionurl||("https://commons.wikimedia.org/wiki/"+encodeURIComponent(page.title.replace(/ /g,"_")))}:null;
   })();
   commonsCache.set(query,task);return task;
 }
@@ -203,6 +203,7 @@ async function renderAdvancedVisual(scene,visual){
   }
   const imageResults=await Promise.all(imageSpecs.map(async spec=>{try{return {spec,result:await commonsImage(spec.query)};}catch{return {spec,result:null};}}));
   if(token!==state.renderToken||!host.isConnected)return;
+  const credits=[];
   for(const {spec,result} of imageResults){
     if(!result)continue;
     const x=clamp(spec.x,0,1000),y=clamp(spec.y,0,560),w=clamp(spec.w,1,1000),h=clamp(spec.h,1,560);
@@ -212,9 +213,12 @@ async function renderAdvancedVisual(scene,visual){
     img.setAttributeNS("http://www.w3.org/1999/xlink","href",result.url);group.appendChild(img);
     if(spec.caption){const caption=svgNode("text",{x:x+8,y:y+h-10,fill:"#edf3fc","font-size":18,"paint-order":"stroke","stroke":"#080b12","stroke-width":4},String(spec.caption).slice(0,90));group.appendChild(caption);}
     group.setAttribute("aria-label",result.title);svg.appendChild(group);
+    credits.push({title:result.title,license:result.license,artist:result.artist,description:result.description});
   }
   if(token!==state.renderToken)return;
-  wrap.appendChild(svg);host.appendChild(wrap);animateSvg(svg);
+  wrap.appendChild(svg);
+  if(credits.length){const credit=document.createElement("div");credit.className="image-attribution";credit.textContent="Image source: ";credits.forEach((item,index)=>{if(index)credit.append(" · ");const link=document.createElement("a");link.href=item.description;link.target="_blank";link.rel="noopener noreferrer";link.textContent=item.title+" ("+item.license+")";link.title=item.artist.replace(/<[^>]*>/g,"");credit.appendChild(link);});wrap.appendChild(credit);}
+  host.appendChild(wrap);animateSvg(svg);
 }
 
 function updateProgress() { const l=state.lesson; if(!l)return; $("progress-fill").style.width=((state.index+1)/l.scenes.length*100)+"%"; }
