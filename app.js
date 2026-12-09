@@ -51,22 +51,40 @@ function saveSettings(event) {
   $("settings-dialog").close(); setConnection(); toast("AI settings saved in this browser.");
 }
 const schema = {
-  type: "object", additionalProperties: false, required: ["title","description","scenes"],
+  type: "object",
+  additionalProperties: false,
+  required: ["title", "description", "scenes"],
   properties: {
-    title: {type:"string"}, description: {type:"string"},
-    scenes: {type:"array",minItems:3,items:{
-      type:"object",additionalProperties:false,required:["heading","narration","subtitle","visual"],
-      properties:{
-        heading:{type:"string"}, narration:{type:"string"}, subtitle:{type:"string"},
-        visual:{type:"object",additionalProperties:false,required:["type","title","body","bullets","equation","nodes","takeaway"],
-          properties:{
-            type:{type:"string",enum:["explain","bullets","equation","diagram","comparison"]},
-            title:{type:"string"},body:{type:"string"},bullets:{type:"array",items:{type:"string"}},
-            equation:{type:"string"},nodes:{type:"array",items:{type:"string"}},
-            takeaway:{type:"string"}
-          }}
-      }}
-    }}
+    title: { type: "string" },
+    description: { type: "string" },
+    scenes: {
+      type: "array",
+      minItems: 3,
+      items: {
+        type: "object",
+        additionalProperties: false,
+        required: ["heading", "narration", "subtitle", "visual"],
+        properties: {
+          heading: { type: "string" },
+          narration: { type: "string" },
+          subtitle: { type: "string" },
+          visual: {
+            type: "object",
+            additionalProperties: false,
+            required: ["type", "title", "body", "bullets", "equation", "nodes", "takeaway"],
+            properties: {
+              type: { type: "string", enum: ["explain", "bullets", "equation", "diagram", "comparison"] },
+              title: { type: "string" },
+              body: { type: "string" },
+              bullets: { type: "array", items: { type: "string" } },
+              equation: { type: "string" },
+              nodes: { type: "array", items: { type: "string" } },
+              takeaway: { type: "string" }
+            }
+          }
+        }
+      }
+    }
   }
 };
 function systemPrompt() {
