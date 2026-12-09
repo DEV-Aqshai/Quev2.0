@@ -107,7 +107,7 @@ function parseLesson(raw) {
   lesson.scenes = lesson.scenes.map((scene,i) => {
     const v=scene.visual||{};
     const narration=String(scene.narration||scene.subtitle||"");
-    return {heading:String(scene.heading||"Scene "+(i+1)),narration,subtitle:String(scene.subtitle||narration),visual:{
+    return {heading:String(scene.heading||"Scene "+(i+1)),narration,subtitle:narration,visual:{
       type:["explain","bullets","equation","diagram","comparison"].includes(v.type)?v.type:"explain",
       title:String(v.title||scene.heading||""),body:String(v.body||""),bullets:Array.isArray(v.bullets)?v.bullets.map(String):[],
       equation:String(v.equation||""),nodes:Array.isArray(v.nodes)?v.nodes.map(String):[],takeaway:String(v.takeaway||"")
