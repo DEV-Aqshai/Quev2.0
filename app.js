@@ -71,7 +71,7 @@ const schema = {
           visual: {
             type: "object",
             additionalProperties: false,
-            required: ["type", "title", "body", "bullets", "equation", "nodes", "takeaway"],
+            required: ["type", "title", "body", "bullets", "equation", "nodes", "takeaway", "elements", "images"],
             properties: {
               type: { type: "string", enum: ["explain", "bullets", "equation", "diagram", "comparison"] },
               title: { type: "string" },
@@ -79,7 +79,9 @@ const schema = {
               bullets: { type: "array", items: { type: "string" } },
               equation: { type: "string" },
               nodes: { type: "array", items: { type: "string" } },
-              takeaway: { type: "string" }
+              takeaway: { type: "string" },
+              elements: { type: "array", items: { type: "object", required: ["type","x","y","w","h","text","fill","stroke"], properties: { type: { type: "string", enum: ["rect","circle","ellipse","line","text"] }, x: { type: "number" }, y: { type: "number" }, w: { type: "number" }, h: { type: "number" }, text: { type: "string" }, fill: { type: "string" }, stroke: { type: "string" }, strokeWidth: { type: "number" }, fontSize: { type: "number" } }, additionalProperties: false } },
+              images: { type: "array", items: { type: "object", required: ["query","x","y","w","h","caption"], properties: { query: { type: "string" }, x: { type: "number" }, y: { type: "number" }, w: { type: "number" }, h: { type: "number" }, caption: { type: "string" } }, additionalProperties: false } }
             }
           }
         }
@@ -88,7 +90,7 @@ const schema = {
   }
 };
 function systemPrompt() {
- return `You are Que, an exceptional patient teacher and instructional designer. Teach the user's topic from first principles through a complete, logically sequenced lesson. Assume the learner is curious, not necessarily experienced. Do not skip prerequisite ideas. Explain terminology, mechanisms, examples, common misconceptions and applications where relevant. For long topics create enough scenes to teach thoroughly (usually 8–16; more if genuinely needed), not an artificially short summary. Every scene must have useful canvas content and natural spoken narration. Keep each scene's narration to roughly 2–5 spoken sentences so playback remains smooth. The subtitle must be the exact narration text, not a summary. Visuals must be meaningful and renderable using only the supplied fields. For diagrams, nodes are ordered labels connected conceptually in sequence. For equations, use readable plain-text notation. Do not include markdown fences or text outside the JSON object. Return JSON matching this schema: ${JSON.stringify(schema)}`;
+ return `You are Que, an exceptional patient teacher and instructional designer. Teach the user's topic from first principles through a complete, logically sequenced lesson. Assume the learner is curious, not necessarily experienced. Do not skip prerequisite ideas. Explain terminology, mechanisms, examples, common misconceptions and applications where relevant. For long topics create enough scenes to teach thoroughly (usually 8–16; more if genuinely needed), not an artificially short summary. Every scene must have useful canvas content and natural spoken narration. Keep each scene's narration to roughly 2–5 spoken sentences so playback remains smooth. The subtitle must be the exact narration text, not a summary. Visuals must be meaningful and renderable using only the supplied fields. In addition to text, create real SVG drawings whenever they improve understanding: use elements with type rect/circle/ellipse/line/text and normalized x,y,w,h coordinates on a 1000×560 canvas. Use fill/stroke colors, short text labels, and sensible layering. Use images only when a real reference image materially helps: provide 1–2 concise Wikimedia Commons image search queries and explicit normalized x,y,w,h placements so images appear at the exact intended positions. Do not request copyrighted logos or decorative filler. Use empty arrays when not needed. For diagrams, nodes are ordered labels connected conceptually in sequence. For equations, use readable plain-text notation. Do not include markdown fences or text outside the JSON object. Return JSON matching this schema: ${JSON.stringify(schema)}`;
 }
 async function generateLesson() {
   const topic = $("topic-input").value.trim(); if (!topic) return toast("Enter a topic first.");
@@ -128,7 +130,7 @@ function parseLesson(raw) {
     return {heading:String(scene.heading||"Scene "+(i+1)),narration,subtitle:narration,visual:{
       type:["explain","bullets","equation","diagram","comparison"].includes(v.type)?v.type:"explain",
       title:String(v.title||scene.heading||""),body:String(v.body||""),bullets:Array.isArray(v.bullets)?v.bullets.map(String):[],
-      equation:String(v.equation||""),nodes:Array.isArray(v.nodes)?v.nodes.map(String):[],takeaway:String(v.takeaway||"")
+      equation:String(v.equation||""),nodes:Array.isArray(v.nodes)?v.nodes.map(String):[],takeaway:String(v.takeaway||""),elements:Array.isArray(v.elements)?v.elements.slice(0,30).map(e=>({type:["rect","circle","ellipse","line","text"].includes(e.type)?e.type:"text",x:Number(e.x)||0,y:Number(e.y)||0,w:Number(e.w)||0,h:Number(e.h)||0,text:String(e.text||""),fill:String(e.fill||"none"),stroke:String(e.stroke||"#80adf5"),strokeWidth:Number(e.strokeWidth)||2,fontSize:Number(e.fontSize)||22})):[],images:Array.isArray(v.images)?v.images.slice(0,2).map(im=>({query:String(im.query||""),x:Number(im.x)||0,y:Number(im.y)||0,w:Number(im.w)||0,h:Number(im.h)||0,caption:String(im.caption||"")})):[]
     }};
   });
   lesson.title=String(lesson.title||"Your lesson"); lesson.description=String(lesson.description||"An AI-generated guided lesson.");
@@ -154,8 +156,67 @@ function renderScene() {
   $("scene-label").textContent=scene.heading; $("scene-time").textContent="SCENE "+String(state.index+1).padStart(2,"0");
   $("subtitle-text").textContent=scene.subtitle; $("narration-status").textContent=state.playing?"Speaking this scene…":"Ready to explain this scene.";
   $("scene-list").querySelectorAll("li").forEach((li,i)=>li.classList.toggle("active",i===state.index));
+  renderAdvancedVisual(scene,v);
   $("play-button").textContent=state.playing?"Ⅱ":"▶"; $("voice-state").textContent=state.playing?"SPEAKING":"READY";
 }
+
+const commonsCache = new Map();
+const SVG_NS = "http://www.w3.org/2000/svg";
+function clamp(n,min,max){return Math.max(min,Math.min(max,Number.isFinite(n)?n:min));}
+function safeSvgColor(value,fallback){const v=String(value||"");return /^(#[0-9a-f]{3,8}|[a-z]{1,18}|none|transparent)$/i.test(v)?v:fallback;}
+function svgNode(tag,attrs={},textValue=""){const el=document.createElementNS(SVG_NS,tag);for(const [k,v] of Object.entries(attrs))el.setAttribute(k,String(v));if(textValue)el.textContent=textValue;return el;}
+async function commonsImage(query){
+  if(commonsCache.has(query))return commonsCache.get(query);
+  const task=(async()=>{
+    const params=new URLSearchParams({action:"query",generator:"search",gsrsearch:"filetype:bitmap "+query,gsrnamespace:"6",gsrlimit:"5",prop:"imageinfo",iiprop:"url",iiurlwidth:"900",format:"json",origin:"*"});
+    const response=await fetch("https://commons.wikimedia.org/w/api.php?"+params.toString());
+    if(!response.ok)throw new Error("Wikimedia image search unavailable");
+    const data=await response.json();const pages=Object.values(data.query?.pages||{});
+    const page=pages.find(p=>p.imageinfo?.[0]?.thumburl||p.imageinfo?.[0]?.url);
+    return page?{url:page.imageinfo[0].thumburl||page.imageinfo[0].url,title:page.title}:null;
+  })();
+  commonsCache.set(query,task);return task;
+}
+function animateSvg(svg){
+  if(!window.gsap||window.matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+  const targets=svg.querySelectorAll("[data-animate]");
+  window.gsap.fromTo(targets,{opacity:0,y:12,scale:.96,transformOrigin:"50% 50%"},{opacity:1,y:0,scale:1,duration:.65,stagger:.09,ease:"power2.out",clearProps:"transform"});
+}
+async function renderAdvancedVisual(scene,visual){
+  const host=$("lesson-canvas");const token=state.renderToken=(state.renderToken||0)+1;
+  const items=Array.isArray(visual.elements)?visual.elements:[];
+  const imageSpecs=(Array.isArray(visual.images)?visual.images:[]).filter(i=>i.query&&i.w>0&&i.h>0).slice(0,2);
+  if(!items.length&&!imageSpecs.length)return;
+  const wrap=document.createElement("div");wrap.className="scene-visual";
+  const svg=svgNode("svg",{viewBox:"0 0 1000 560",role:"img","aria-label":"Illustrated lesson diagram","preserveAspectRatio":"xMidYMid meet"});
+  const defs=svgNode("defs");const marker=svgNode("marker",{id:"que-arrow",markerWidth:"8",markerHeight:"8",refX:"6",refY:"3",orient:"auto"});marker.appendChild(svgNode("path",{d:"M0,0 L0,6 L7,3 z",fill:"#80adf5"}));defs.appendChild(marker);svg.appendChild(defs);
+  for(const item of items){
+    const x=clamp(item.x,0,1000),y=clamp(item.y,0,560),w=clamp(item.w,0,1000),h=clamp(item.h,0,560);
+    const fill=safeSvgColor(item.fill,"none"),stroke=safeSvgColor(item.stroke,"#80adf5");
+    let el;
+    if(item.type==="circle")el=svgNode("circle",{cx:x+w/2,cy:y+h/2,r:Math.max(2,Math.min(w,h)/2),fill,stroke,"stroke-width":clamp(item.strokeWidth,0,12)});
+    else if(item.type==="ellipse")el=svgNode("ellipse",{cx:x+w/2,cy:y+h/2,rx:w/2,ry:h/2,fill,stroke,"stroke-width":clamp(item.strokeWidth,0,12)});
+    else if(item.type==="line")el=svgNode("line",{x1:x,y1:y,x2:x+w,y2:y+h,stroke,"stroke-width":clamp(item.strokeWidth,1,12),"marker-end":"url(#que-arrow)"});
+    else if(item.type==="text"){el=svgNode("text",{x,y:y+clamp(item.fontSize,12,42),fill:safeSvgColor(item.fill,"#e4efff"),"font-size":clamp(item.fontSize,12,42),"font-weight":"600"},String(item.text||"").slice(0,110));}
+    else el=svgNode("rect",{x,y,width:w,height:h,rx:14,fill,stroke,"stroke-width":clamp(item.strokeWidth,0,12)});
+    el.setAttribute("data-animate","");svg.appendChild(el);
+  }
+  const imageResults=await Promise.all(imageSpecs.map(async spec=>{try{return {spec,result:await commonsImage(spec.query)};}catch{return {spec,result:null};}}));
+  if(token!==state.renderToken||!host.isConnected)return;
+  for(const {spec,result} of imageResults){
+    if(!result)continue;
+    const x=clamp(spec.x,0,1000),y=clamp(spec.y,0,560),w=clamp(spec.w,1,1000),h=clamp(spec.h,1,560);
+    const group=svgNode("g",{"data-animate":""});
+    group.appendChild(svgNode("rect",{x,y,width:w,height:h,rx:12,fill:"#111c2b",stroke:"#6e9ee4","stroke-width":2}));
+    const img=svgNode("image",{x:x+5,y:y+5,width:Math.max(1,w-10),height:Math.max(1,h-10),preserveAspectRatio:"xMidYMid meet",href:result.url});
+    img.setAttributeNS("http://www.w3.org/1999/xlink","href",result.url);group.appendChild(img);
+    if(spec.caption){const caption=svgNode("text",{x:x+8,y:y+h-10,fill:"#edf3fc","font-size":18,"paint-order":"stroke","stroke":"#080b12","stroke-width":4},String(spec.caption).slice(0,90));group.appendChild(caption);}
+    group.setAttribute("aria-label",result.title);svg.appendChild(group);
+  }
+  if(token!==state.renderToken)return;
+  wrap.appendChild(svg);host.appendChild(wrap);animateSvg(svg);
+}
+
 function updateProgress() { const l=state.lesson; if(!l)return; $("progress-fill").style.width=((state.index+1)/l.scenes.length*100)+"%"; }
 function getVoices() {
   if(!("speechSynthesis" in window)) return;
