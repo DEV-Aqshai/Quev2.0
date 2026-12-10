@@ -12,7 +12,7 @@ QUEV (Quantum Units Explained Visually) turns a question into a structured visua
 - Canvas renderer for explanations, bullet lists, equations and conceptual diagrams
 - AI-authored SVG drawings (rectangles, circles, ellipses, lines and labels) positioned on a normalized 1000×560 canvas
 - GSAP scene entrance animations, with a reduced-motion preference fallback
-- Wikimedia Commons image search with AI-defined x/y/width/height placement and visible source/license attribution
+- Optional Beta visuals toggle: Wikimedia Commons image search with AI-defined x/y/width/height placement and visible source/license attribution
 - Browser-native text-to-speech using the Web Speech API
 - Scene-by-scene playback, pause/resume, restart, next scene, voice selection and speech rate
 - Scene outline navigation, lesson JSON copy/export/import (paste or upload)
@@ -79,13 +79,13 @@ The model is instructed to return one JSON object:
 }
 ```
 
-Supported visual types: `explain`, `bullets`, `equation`, `diagram`, and `comparison`. Each scene may also contain up to 30 SVG primitives and two Wikimedia Commons image requests. SVG coordinates use a 1000×560 viewBox; image x/y/width/height values use that same coordinate space. Image credits link to the Commons file page and show the available license label. GSAP is loaded from jsDelivr; if it is unavailable, static SVG drawings still render. Wikimedia Commons search requires an internet connection. Each scene is narrated sequentially. Scene transitions are driven by the browser speech engine's utterance completion event rather than guessed word-count timers, reducing subtitle/audio drift.
+Supported visual types: `explain`, `bullets`, `equation`, `diagram`, and `comparison`. Each scene may also contain up to 30 SVG primitives and two Wikimedia Commons image requests. SVG coordinates use a 1000×560 viewBox; image x/y/width/height values use that same coordinate space. Image credits link to the Commons file page and show the available license label. GSAP is loaded from jsDelivr; if it is unavailable, static SVG drawings still render. Wikimedia Commons search requires an internet connection and runs only when **Beta visuals** is enabled in the question composer. With Beta visuals off, lessons use text and SVG without external image requests. Each scene is narrated sequentially. Scene transitions are driven by the browser speech engine's utterance completion event rather than guessed word-count timers, reducing subtitle/audio drift.
 
 ## Important limitations
 
 - Speech quality and available voices depend on the user's operating system and browser.
 - GSAP and Wikimedia Commons are external services; offline lessons still show text and SVG elements, but animation or remote images may be unavailable.
-- Wikimedia Commons search results can vary. The AI controls image placement, but the selected file is the best available search match rather than a guaranteed exact asset.
+- Wikimedia Commons search results can vary. The AI controls the image's x/y/width/height placement on the shared 1000×560 SVG canvas, but the selected file is the best available search match rather than a guaranteed exact asset. Images are fetched after lesson generation when their scene is rendered.
 - Browser speech synthesis does not provide reliable word-level timing across all browsers. Subtitles are synchronized per narration scene, not highlighted word by word.
 - Model JSON-mode support varies. If a selected model does not support JSON response mode, choose a compatible model. The parser also handles common fenced-JSON wrappers.
 - The API key is stored locally in the current browser profile. Clearing site data removes it.
