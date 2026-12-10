@@ -211,7 +211,7 @@ async function renderAdvancedVisual(scene,visual){
     else if(item.type==="check")el=svgNode("path",{d:"M "+(x+w*.08)+" "+(y+h*.52)+" L "+(x+w*.38)+" "+(y+h*.82)+" L "+(x+w*.92)+" "+(y+h*.15),fill:"none",stroke,"stroke-width":Math.max(3,sw*1.7),"stroke-linecap":"round","stroke-linejoin":"round"});
     else if(item.type==="cross")el=svgNode("path",{d:"M "+(x+w*.15)+" "+(y+h*.15)+" L "+(x+w*.85)+" "+(y+h*.85)+" M "+(x+w*.85)+" "+(y+h*.15)+" L "+(x+w*.15)+" "+(y+h*.85),fill:"none",stroke,"stroke-width":Math.max(3,sw*1.7),"stroke-linecap":"round"});
     else if(item.type==="dot")el=svgNode("circle",{cx:x+w/2,cy:y+h/2,r:Math.max(3,Math.min(w||12,h||12)/2),fill:fill==="none"?stroke:fill,stroke,"stroke-width":sw});
-    else if(item.type==="star")el=svgNode("path",{d:Array.from({length:10},(_,i)=>{const a=-Math.PI/2+i*Math.PI/5,r=(i%2?w:h)/2;return (i?"L":"M")+(x+w/2+Math.cos(a)*r)+" "+(y+h/2+Math.sin(a)*r)}).join(" ")+" Z",fill,stroke,"stroke-width":sw});
+    else if(item.type==="star")el=svgNode("path",{d:Array.from({length:10},(_,i)=>{const a=-Math.PI/2+i*Math.PI/5,r=i%2?Math.min(w,h)*.22:Math.min(w,h)*.5;return (i?"L":"M")+(x+w/2+Math.cos(a)*r)+" "+(y+h/2+Math.sin(a)*r)}).join(" ")+" Z",fill,stroke,"stroke-width":sw});
     else if(item.type==="text"){el=svgNode("text",{x,y:y+clamp(item.fontSize,12,48),fill:safeSvgColor(item.fill,"#e4efff"),"font-size":clamp(item.fontSize,12,48),"font-weight":"600"},String(item.text||"").slice(0,160));}
     else if(item.type==="rect")el=svgNode("rect",{x,y,width:w,height:h,rx:clamp(item.rx,0,40),fill,stroke,"stroke-width":sw});
     else el=svgNode("rect",{x,y,width:w,height:h,rx:0,fill,stroke,"stroke-width":sw});
@@ -255,7 +255,7 @@ function speakCurrent(token) {
   const requestedVoice=selectedVoice();
   const tamilText=/[\u0B80-\u0BFF]/.test(scene.narration||scene.subtitle||"");
   const tamilVoice=tamilText?state.voices.find(v=>/^ta([_-]|$)/i.test(v.lang)):null;
-  const voice=requestedVoice||tamilVoice||null; if(voice)utterance.voice=voice;
+  const voice=tamilVoice||requestedVoice||null; if(voice)utterance.voice=voice;
   if(tamilText)utterance.lang=voice?.lang||"ta-IN";
   utterance.rate=Number($("speed-range").value); utterance.onstart=()=>{if(token===state.runToken){$("sound-wave").classList.add("playing");$("narration-status").textContent="Speaking…";}};
   utterance.onend=()=>{if(token!==state.runToken||!state.playing)return;state.index++;if(state.index>=state.lesson.scenes.length){finishPlayback();return;}renderScene();updateProgress();speakCurrent(token);};
