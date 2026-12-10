@@ -1,94 +1,78 @@
-# QUEV — Quantum Units Explained Visually
+# QUEV 2.1 — Questions Unpacked, Explained Visually
 
-![QUEV Status](assets/status-banner.svg)
+![QUEV 2.1 Status](assets/status-banner.svg)
 
-QUEV (Quantum Units Explained Visually) turns a question into a structured visual lesson with browser narration and synchronized subtitles. It uses Featherless AI's OpenAI-compatible Chat Completions API.
+QUEV turns a learner's question into a structured visual lesson with browser narration, synchronized scene subtitles and contextual AI tutoring. Version 2.1 focuses on dependable generation, learner-aware explanations and a local lesson library.
 
-## Features
+## What's new in 2.1
+
+- **Learner preferences:** choose Beginner, Intermediate or Advanced; Quick, Standard or Detailed depth; and General, Sri Lankan GCE O/L, Sri Lankan GCE A/L or University context.
+- **Contextual teacher:** ask follow-up questions about the current scene without regenerating the whole lesson.
+- **Saved lesson library:** save up to 20 lessons in this browser, reload them later, or delete saved entries.
+- **Safer generation lifecycle:** older in-flight responses are ignored when a new lesson starts or the learner leaves the studio; pending image renders are invalidated when playback or navigation changes scenes.
+- **Lesson shape validation:** generated and imported lessons are checked for required fields and reasonable scene counts before rendering.
+- **Output-limit detection:** token-truncated responses now produce a specific message rather than being treated as complete lessons.
+- **Full response diagnostics:** the browser console logs the API payload and raw lesson/tutor response. Open DevTools → Console to inspect them.
+- **Original 2.0 preserved:** the previous app source, styles, README and logo/status assets are copied into `archive/QUEV-2.0/`.
+
+## Existing capabilities retained
 
 - Featherless API key configuration and model selection via `/models`
-- Manual model ID entry for providers where model discovery is unavailable
-- Structured JSON lesson generation (title, description, ordered scenes, visual instructions, narration and exact subtitles)
-- Canvas renderer for explanations, bullet lists, equations and conceptual diagrams
-- AI-authored SVG drawings (rectangles, circles, ellipses, lines and labels) positioned on a normalized 1000×560 canvas
-- GSAP scene entrance animations, with a reduced-motion preference fallback
-- Optional Beta visuals toggle: Wikimedia Commons image search with AI-defined x/y/width/height placement and visible source/license attribution
-- Browser-native text-to-speech using the Web Speech API
-- Scene-by-scene playback, pause/resume, restart, next scene, voice selection and speech rate
-- Scene outline navigation, lesson JSON copy/export/import (paste or upload)
-- Tamil-aware lesson generation: learner-facing content follows the request language; Tamil speech selects an installed Tamil browser voice when available
-- Extended SVG drawing toolkit: custom paths, polygons, polylines, arrows, checks, crosses, dots and stars with GSAP stroke-draw animation
-- Responsive dark interface; no backend required
+- Manual model ID entry
+- Structured JSON lesson generation
+- Canvas renderer for explanations, bullets, equations and diagrams
+- SVG drawing toolkit on a normalized 1000×560 canvas
+- GSAP scene entrance animations with reduced-motion fallback
+- Optional Wikimedia Commons image search with AI-defined placement and visible attribution
+- Browser-native text-to-speech, scene playback, voice selection and speed control
+- Tamil-aware generation and installed Tamil voice selection
+- Lesson JSON copy, export and import
+- Responsive dark interface; no build step or backend required
 
 ## Run locally
 
-This is a static web app. Open `index.html` in a modern browser, or serve the folder with any static server:
+Open `index.html` in a modern browser, or serve the folder:
 
 ```bash
 python -m http.server 8080
 ```
 
-Then visit http://localhost:8080.
+Visit http://localhost:8080.
 
-## Configure Featherless
+## Configure the AI
 
-1. Open Settings (gear icon).
+1. Open Settings.
 2. Paste your Featherless API key.
-3. Keep the API base URL as `https://api.featherless.ai/v1` unless your provider specifies otherwise.
-4. Click **Load** to retrieve available models, or enter a model ID manually.
+3. Keep the API base URL as `https://api.featherless.ai/v1`, unless your provider specifies otherwise.
+4. Load available models or enter a model ID manually.
 5. Save settings and generate a lesson.
 
-The app calls:
+The app calls `GET /models` and `POST /chat/completions`. The API key is stored in this browser's localStorage and is not committed to the repository. A public multi-user deployment should use a secure backend proxy if centralized key management is required.
 
-- `GET /models` to list models
-- `POST /chat/completions` to generate the lesson
+## Use the new learning controls
 
-The API key is stored in this browser's localStorage. It is never included in the repository. Do not use this client-side approach for a public multi-user production deployment where users share a hosted app and you need centralized key management; use a secure backend proxy in that case.
+1. Enter a topic.
+2. Choose learner level, lesson depth and curriculum context.
+3. Optionally enable Beta visuals to request Wikimedia Commons references.
+4. Generate the lesson.
+5. Use **Ask your teacher** to ask about the current scene.
+6. Choose **Save lesson** to keep it in this browser. Open **Saved lessons** to reload or delete saved lessons.
 
-## Lesson response contract
+Saved lessons are local to the current browser profile. They are not synced between devices. Export important lessons as JSON backups.
 
-The model is instructed to return one JSON object:
+## Diagnostics
 
-```json
-{
-  "title": "Lesson title",
-  "description": "What the lesson covers",
-  "scenes": [
-    {
-      "heading": "Scene heading",
-      "narration": "The complete spoken narration for this scene.",
-      "subtitle": "The exact same words as narration.",
-      "visual": {
-        "type": "explain",
-        "title": "Canvas heading",
-        "body": "Visual explanation text.",
-        "bullets": [],
-        "equation": "",
-        "nodes": [],
-        "takeaway": "The key idea to remember.",
-        "elements": [
-          { "type": "circle", "x": 120, "y": 120, "w": 160, "h": 160, "text": "", "fill": "#172b45", "stroke": "#80adf5", "strokeWidth": 3 },
-          { "type": "text", "x": 330, "y": 160, "w": 0, "h": 0, "text": "Label", "fill": "#e4efff", "stroke": "none", "fontSize": 28 }
-        ],
-        "images": [
-          { "query": "human heart anatomy diagram", "x": 600, "y": 80, "w": 300, "h": 360, "caption": "Human heart" }
-        ]
-      }
-    }
-  ]
-}
-```
-
-Supported visual types: `explain`, `bullets`, `equation`, `diagram`, and `comparison`. Each scene may also contain up to 30 SVG primitives and two Wikimedia Commons image requests. SVG coordinates use a 1000×560 viewBox; image x/y/width/height values use that same coordinate space. Image credits link to the Commons file page and show the available license label. GSAP is loaded from jsDelivr; if it is unavailable, static SVG drawings still render. Wikimedia Commons search requires an internet connection and runs only when **Beta visuals** is enabled in the question composer. With Beta visuals off, lessons use text and SVG without external image requests. Each scene is narrated sequentially. Scene transitions are driven by the browser speech engine's utterance completion event rather than guessed word-count timers, reducing subtitle/audio drift.
+Open browser DevTools with F12 and select **Console**. QUEV logs the full API response payload and raw model content for debugging. These logs can contain the learner's topic and generated lesson content; do not share console exports publicly if they contain private information.
 
 ## Important limitations
 
-- Speech quality and available voices depend on the user's operating system and browser.
-- GSAP and Wikimedia Commons are external services; offline lessons still show text and SVG elements, but animation or remote images may be unavailable.
-- Wikimedia Commons search results can vary. The AI controls the image's x/y/width/height placement on the shared 1000×560 SVG canvas, but the selected file is the best available search match rather than a guaranteed exact asset. Images are fetched after lesson generation when their scene is rendered.
-- Browser speech synthesis does not provide reliable word-level timing across all browsers. Subtitles are synchronized per narration scene, not highlighted word by word.
-- Model JSON-mode support varies. If a selected model does not support JSON response mode, choose a compatible model. The parser also handles common fenced-JSON wrappers.
-- The API key is stored locally in the current browser profile. Clearing site data removes it.
+- Prompt-based request classification is not a security boundary. Do not rely on it as a substitute for a dedicated moderation layer in a public service.
+- Model-generated educational content can still be inaccurate. Review high-stakes or exam-critical facts against trusted textbooks and references.
+- Validation checks structure, not scientific truth or pedagogical quality.
+- Speech voices depend on the browser and operating system; browser speech synthesis does not guarantee word-level subtitle timing.
+- GSAP and Wikimedia Commons require an internet connection. Beta visuals are optional.
+- Wikimedia search results vary; placement is model-directed, but image relevance is not guaranteed.
+- The API key is stored in browser localStorage. Do not use this client-side approach for shared production credentials.
 
 ## Tech
 
