@@ -1,0 +1,40 @@
+name: QUEV 2.1 validation
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  syntax-and-markup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check JavaScript syntax
+        run: node --check app.js
+      - name: Check required UI hooks
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const html = fs.readFileSync('index.html', 'utf8');
+          const js = fs.readFileSync('app.js', 'utf8');
+          const ids = ['learning-level','lesson-depth','curriculum-select','tutor-card','tutor-question','ask-teacher-button','library-dialog','library-list','save-lesson-button','library-button','close-library-button'];
+          const missing = ids.filter(id => !html.includes('id="' + id + '"'));
+          if (missing.length) {
+            console.error('Missing required QUEV 2.1 UI elements:', missing.join(', '));
+            process.exit(1);
+          }
+          for (const hook of ['function validateLessonShape','async function askTeacher','function saveCurrentLesson','function loadSavedLesson']) {
+            if (!js.includes(hook)) {
+              console.error('Missing required QUEV 2.1 application hook:', hook);
+              process.exit(1);
+            }
+          }
+          console.log('QUEV 2.1 static smoke checks passed.');
+          NODE
