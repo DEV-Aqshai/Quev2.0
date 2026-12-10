@@ -2,19 +2,19 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#080b12"><meta name="application-name" content="QUEV"><meta property="og:title" content="QUEV — Quantum Units Explained Visually"><meta property="og:image" content="assets/quev-logo.svg"><link rel="icon" type="image/svg+xml" href="assets/quev-logo.svg"><link rel="apple-touch-icon" href="assets/quev-logo.svg"><meta name="description" content="QUEV — Quantum Units Explained Visually. Learn through AI-generated visual lessons and narration.">
-  <title>QUEV — Quantum Units Explained Visually</title><link rel="stylesheet" href="styles.css">
+  <meta name="theme-color" content="#080b12"><meta name="application-name" content="QUEV 2.1"><meta property="og:title" content="QUEV 2.1 — Questions Unpacked, Explained Visually"><meta property="og:image" content="assets/quev-logo.svg"><link rel="icon" type="image/svg+xml" href="assets/quev-logo.svg"><link rel="apple-touch-icon" href="assets/quev-logo.svg"><meta name="description" content="QUEV 2.1 — Questions Unpacked, Explained Visually. Learn through guided AI visual lessons, narration and contextual tutoring.">
+  <title>QUEV 2.1 — Questions Unpacked, Explained Visually</title><link rel="stylesheet" href="styles.css">
 </head>
 <body>
   <div class="app-shell">
     <header class="topbar">
-      <a class="brand" href="#"><img class="brand-mark" src="assets/quev-logo.svg" alt="" aria-hidden="true"><span>QUEV<span class="brand-version">.2.0</span></span></a>
+      <a class="brand" href="#"><img class="brand-mark" src="assets/quev-logo.svg" alt="" aria-hidden="true"><span>QUEV<span class="brand-version">.2.1</span></span></a>
       <div class="topbar-center"><span class="status-dot"></span><span id="connection-label">Not connected</span></div>
       <button class="icon-button" id="settings-toggle" aria-label="Open settings" title="Settings">⚙</button>
     </header>
     <main>
       <section class="welcome" id="welcome">
-        <div class="eyebrow"><span class="eyebrow-line"></span> YOUR PERSONAL AI TEACHER</div>
+        <div class="eyebrow"><span class="eyebrow-line"></span> YOUR PERSONAL AI TEACHER · 2.1</div>
         <h1>Understand anything.<br><span>See how it works.</span></h1>
         <p class="welcome-copy">Turn any question into a guided visual lesson, with narration and synchronized subtitles.</p>
         <div class="composer">
@@ -27,6 +27,11 @@
               <span class="beta-label">Beta visuals <em>BETA</em></span>
             </label>
             <span class="beta-description">Allow reference images inside the lesson canvas</span>
+          </div>
+          <div class="learning-preferences">
+            <label>LEVEL<select id="learning-level"><option>Beginner</option><option>Intermediate</option><option>Advanced</option></select></label>
+            <label>LESSON DEPTH<select id="lesson-depth"><option>Quick</option><option selected>Standard</option><option>Detailed</option></select></label>
+            <label>CURRICULUM<select id="curriculum-select"><option>General learning</option><option>Sri Lankan GCE O/L</option><option>Sri Lankan GCE A/L</option><option>University level</option></select></label>
           </div>
           <div class="composer-bottom">
             <span class="hint">Be curious. Go as deep as you need.</span>
@@ -61,11 +66,12 @@
             <div class="sidebar-card outline-card"><div class="panel-top"><span>LESSON OUTLINE</span><span id="scene-total">0 SCENES</span></div><ol id="scene-list"></ol></div>
           </aside>
         </div>
-        <div class="lesson-actions"><span id="lesson-status">Lesson generated</span><div class="lesson-action-buttons"><button class="text-button" id="copy-json-button">Copy JSON</button><button class="text-button" id="open-json-button">Load JSON</button><button class="text-button" id="download-button">↓ Export JSON</button></div></div>
+        <section class="tutor-card" aria-label="Ask your teacher"><div class="tutor-heading"><div><span class="eyebrow">CONTEXTUAL HELP</span><h3>Ask your teacher</h3></div><span class="tutor-hint">Uses the current scene as context</span></div><div class="tutor-input-row"><input id="tutor-question" type="text" placeholder="Why does this happen? Explain it another way…" maxlength="500"><button class="primary-button" id="ask-teacher-button">Ask</button></div><p class="tutor-answer" id="tutor-answer" aria-live="polite">Ask a question about the lesson you are viewing.</p></section>
+        <div class="lesson-actions"><span id="lesson-status">Lesson generated</span><div class="lesson-action-buttons"><button class="text-button" id="save-lesson-button">Save lesson</button><button class="text-button" id="library-button">Saved lessons</button><button class="text-button" id="copy-json-button">Copy JSON</button><button class="text-button" id="open-json-button">Load JSON</button><button class="text-button" id="download-button">↓ Export JSON</button></div></div>
       </section>
       <div class="toast hidden" id="toast" role="status"></div>
     </main>
-    <footer><span>QUEV · QUANTUM UNITS EXPLAINED VISUALLY</span><span>LEARN AT YOUR OWN PACE</span></footer>
+    <footer><span>QUEV 2.1 · QUESTIONS UNPACKED, EXPLAINED VISUALLY</span><span>LEARN AT YOUR OWN PACE</span></footer>
   </div>
 
   <dialog id="json-dialog">
@@ -77,9 +83,10 @@
       <p class="field-note">Only load JSON lesson files you trust. QUEV validates the lesson before opening it.</p>
     </form>
   </dialog>
+  <dialog id="library-dialog"><div class="dialog-heading"><div><div class="eyebrow">YOUR LIBRARY</div><h2>Saved lessons</h2></div><button class="icon-button" id="close-library-button" aria-label="Close">✕</button></div><div id="library-list" class="library-list"></div></dialog>
   <dialog id="settings-dialog">
     <form method="dialog" class="settings-form">
-      <div class="dialog-heading"><div><div class="eyebrow">CONFIGURATION</div><h2>AI connection</h2></div><button class="icon-button" value="cancel" aria-label="Close">✕</button></div>
+      <div class="dialog-heading"><div><div class="eyebrow">QUEV 2.1 · CONFIGURATION</div><h2>AI connection</h2></div><button class="icon-button" value="cancel" aria-label="Close">✕</button></div>
       <label for="api-key">FEATHERLESS API KEY</label><input id="api-key" type="password" placeholder="Enter your Featherless API key" autocomplete="off">
       <p class="field-note">Your key stays in this browser's local storage. Never share your key or commit it to GitHub.</p>
       <label for="model-select">MODEL</label><div class="inline-field"><select id="model-select"><option value="">Load models to choose…</option></select><button type="button" class="secondary-button" id="load-models-button">Load</button></div>
