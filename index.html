@@ -61,7 +61,7 @@
             <div class="sidebar-card outline-card"><div class="panel-top"><span>LESSON OUTLINE</span><span id="scene-total">0 SCENES</span></div><ol id="scene-list"></ol></div>
           </aside>
         </div>
-        <div class="lesson-actions"><span id="lesson-status">Lesson generated</span><div class="lesson-action-buttons"><button class="text-button" id="copy-json-button">Copy JSON</button><button class="text-button" id="open-json-button">Open JSON</button><button class="text-button" id="download-button">↓ Export JSON</button></div></div>
+        <div class="lesson-actions"><span id="lesson-status">Lesson generated</span><div class="lesson-action-buttons"><button class="text-button" id="copy-json-button">Copy JSON</button><button class="text-button" id="open-json-button">Load JSON</button><button class="text-button" id="download-button">↓ Export JSON</button></div></div>
       </section>
       <div class="toast hidden" id="toast" role="status"></div>
     </main>
@@ -70,7 +70,7 @@
 
   <dialog id="json-dialog">
     <form method="dialog" class="settings-form json-form">
-      <div class="dialog-heading"><div><div class="eyebrow">LESSON IMPORT</div><h2>Open lesson JSON</h2></div><button class="icon-button" value="cancel" aria-label="Close">✕</button></div>
+      <div class="dialog-heading"><div><div class="eyebrow">LESSON IMPORT</div><h2>Load lesson JSON</h2></div><button class="icon-button" value="cancel" aria-label="Close">✕</button></div>
       <label for="json-file">UPLOAD A LESSON FILE</label><input id="json-file" type="file" accept=".json,application/json">
       <label for="json-input">OR PASTE JSON</label><textarea id="json-input" rows="9" placeholder='Paste a QUEV lesson JSON object here…'></textarea>
       <div class="dialog-actions"><button class="secondary-button" value="cancel">Cancel</button><button class="primary-button" type="button" id="import-json-button">Load lesson</button></div>
