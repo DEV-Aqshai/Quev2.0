@@ -46,3 +46,23 @@ dialog{background:#101823;border:1px solid #314157;border-radius:15px;color:var(
 @keyframes quevFade{from{opacity:.25}to{opacity:1}}@keyframes quevSlide{from{opacity:.25;transform:translateX(18px)}to{opacity:1;transform:translateX(0)}}@keyframes quevZoom{from{opacity:.2;transform:scale(.975)}to{opacity:1;transform:scale(1)}}@keyframes quevWipe{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
 .canvas-interactions{display:grid;gap:10px;margin-top:20px;padding:17px;border:1px solid #2a3c54;border-radius:13px;background:linear-gradient(140deg,#14243a,#101a28)}.interaction-heading{font:10px 'DM Mono',monospace;letter-spacing:1.2px;color:#8db6f7}.canvas-interaction{padding:12px;border:1px solid #2a3b50;border-radius:9px;background:#0c1521}.canvas-interaction>p:first-child{margin:0 0 10px;color:#dce7f6;font-size:13px;line-height:1.6}.interaction-reveal,.interaction-option{border:1px solid #45658d;background:#172b45;color:#cfe1fb;border-radius:7px;padding:8px 11px;font:12px 'DM Sans';cursor:pointer;margin:4px 5px 4px 0}.interaction-reveal:hover,.interaction-option:hover{border-color:#8db6f7;background:#1d3859}.interaction-answer,.interaction-feedback{margin:10px 0 0;color:#9eb4d0;font-size:12px;line-height:1.65;white-space:pre-wrap}.interaction-feedback[data-correct="true"]{color:#8de0bd}
 @media(prefers-reduced-motion:reduce){.lesson-canvas.scene-enter{animation:none!important}}
+
+/* QUEV Q loader — shown inside the lesson canvas during AI generation */
+.quev-loader{width:100%;min-height:345px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:35px 16px;position:relative;isolation:isolate}
+.quev-loader:before{content:"";position:absolute;width:245px;height:245px;border-radius:50%;background:radial-gradient(circle,#3974c522 0,transparent 70%);filter:blur(7px);z-index:-1;animation:quev-loader-breathe 2.8s ease-in-out infinite}
+.quev-loader-mark{width:116px;height:116px;margin-bottom:22px;filter:drop-shadow(0 0 22px #5594ff35)}
+.quev-loader-mark svg{width:100%;height:100%;overflow:visible}
+.quev-loader-q{stroke-dasharray:330;stroke-dashoffset:330;animation:quev-q-draw 1.65s cubic-bezier(.65,0,.35,1) infinite alternate}
+.quev-loader-orbit{fill:none;stroke:#6ea5f522;stroke-width:1.2;stroke-dasharray:3 8;transform-origin:60px 60px;animation:quev-orbit 12s linear infinite}
+.quev-loader-spark{fill:#a9cbff;filter:drop-shadow(0 0 5px #83b1ff);transform-origin:60px 60px;animation:quev-orbit 4s linear infinite}
+.quev-loader-title{font:700 19px Manrope,sans-serif;letter-spacing:-.35px;color:#e8f1ff}
+.quev-loader-detail{font:12px 'DM Sans',sans-serif;color:#8497b2;margin:8px 0 21px;line-height:1.6}
+.quev-loader-steps{display:flex;align-items:center;justify-content:center;gap:9px;color:#748ba9;font:9px 'DM Mono',monospace;letter-spacing:1px}
+.quev-loader-steps i{width:3px;height:3px;border-radius:50%;background:#5594ff;opacity:.65}
+.quev-loader-track{width:min(210px,65%);height:2px;background:#26374d;border-radius:4px;margin-top:17px;overflow:hidden}
+.quev-loader-track span{display:block;width:38%;height:100%;border-radius:4px;background:linear-gradient(90deg,transparent,#5594ff,#a9cbff,transparent);animation:quev-loader-progress 1.5s ease-in-out infinite}
+@keyframes quev-q-draw{0%{stroke-dashoffset:330;opacity:.55}75%,100%{stroke-dashoffset:0;opacity:1}}
+@keyframes quev-orbit{to{transform:rotate(360deg)}}
+@keyframes quev-loader-breathe{0%,100%{transform:scale(.86);opacity:.45}50%{transform:scale(1.12);opacity:1}}
+@keyframes quev-loader-progress{0%{transform:translateX(-110%)}100%{transform:translateX(280%)}}
+@media(prefers-reduced-motion:reduce){.quev-loader:before,.quev-loader-q,.quev-loader-orbit,.quev-loader-spark,.quev-loader-track span{animation:none!important}.quev-loader-q{stroke-dashoffset:0}}
