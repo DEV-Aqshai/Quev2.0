@@ -20,7 +20,7 @@ function setConnection() {
   $("connection-label").previousElementSibling.classList.toggle("connected", configured);
 }
 function openSettings() {
-  const s = settings(); $("api-key").value = s.key; $("custom-model").value = s.model;
+  const s = settings(); $("api-key").value = s.key; $("custom-model").value = "";
   $("endpoint-input").value = s.endpoint; $("model-select").value = "";
   $("settings-dialog").showModal();
 }
@@ -35,11 +35,14 @@ async function loadModels() {
     const payload = await response.json();
     if (!response.ok) throw new Error(payload.error?.message || "Could not load models (" + response.status + ")");
     const models = (Array.isArray(payload.data) ? payload.data : []).filter(m => m.id && Number(m.max_completion_tokens) > 0);
+    const preferredModel = $("custom-model").value.trim() || settings().model;
     $("model-select").innerHTML = '<option value="">Choose a model…</option>' + models.map(m => {
       const context = Number(m.context_length || 0), output = Number(m.max_completion_tokens || 0);
       const label = m.id + " · " + (context ? Math.round(context / 1024) + "K context" : "context n/a") + " · " + output.toLocaleString() + " max output";
       return '<option value="' + escapeAttr(m.id) + '" data-max-output="' + output + '">' + escapeHTML(label) + '</option>';
     }).join("");
+    if (models.some(m => m.id === preferredModel)) $("model-select").value = preferredModel;
+    else if (preferredModel) $("custom-model").value = preferredModel;
     if (!models.length) toast("No chat models available on this plan were returned. Try a model ID manually.");
     else toast("Loaded " + models.length + " chat models available on your plan.");
   } catch (error) { toast(error.message || "Model loading failed."); }
@@ -48,18 +51,18 @@ async function loadModels() {
 function modelOutputLimit(modelId) {
   const option = [...$("model-select").options].find(item => item.value === modelId);
   const limit = Number(option?.dataset.maxOutput || 0);
-  return limit > 0 ? limit : 4096;
+  return limit > 0 ? limit : 2048;
 }
 function lessonTokenBudget(modelId, depth) {
   const requested = depth === "Quick" ? 1800 : depth === "Detailed" ? 4800 : 3200;
-  return Math.max(512, Math.min(requested, modelOutputLimit(modelId)));
+  return Math.max(1, Math.min(requested, modelOutputLimit(modelId)));
 }
 function escapeHTML(value) { return String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
 function escapeAttr(value) { return escapeHTML(value); }
 function saveSettings(event) {
   event.preventDefault();
   const key = $("api-key").value.trim();
-  const model = $("custom-model").value.trim() || $("model-select").value;
+  const model = $("model-select").value || $("custom-model").value.trim();
   const endpoint = $("endpoint-input").value.trim().replace(/\/+$/, "");
   if (!key || !model || !/^https:\/\//i.test(endpoint)) return toast("Add a valid API key, model ID and HTTPS endpoint.");
   localStorage.setItem(STORAGE.key, key); localStorage.setItem(STORAGE.model, model); localStorage.setItem(STORAGE.endpoint, endpoint);
