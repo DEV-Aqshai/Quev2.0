@@ -213,8 +213,9 @@ function parseAIResponse(raw) {
 }
 function renderRejection(result) {
   stopSpeech(); state.renderToken++; state.tutorToken++;
-  $("play-button").disabled=true; state.renderToken++; state.tutorToken++;
   $("play-button").disabled=true;
+  if($("ask-teacher-button")){$("ask-teacher-button").disabled=false;$("ask-teacher-button").textContent="Ask";}
+  if($("tutor-answer"))$("tutor-answer").textContent="This request was not converted into a lesson.";
   state.lesson=null; state.index=0; state.completed=false;
   $("lesson-title").textContent="No lesson generated";
   $("lesson-description").textContent=result.reason;
@@ -291,6 +292,8 @@ function renderLesson() {
 }
 function renderScene() {
   state.tutorToken++;
+  if($("ask-teacher-button")){$("ask-teacher-button").disabled=false;$("ask-teacher-button").textContent="Ask";}
+  if($("tutor-answer"))$("tutor-answer").textContent="Ask a question about the scene currently displayed.";
   const scene=state.lesson.scenes[state.index],v=scene.visual;
   let extra="";
   if(v.type==="bullets"||v.bullets.length) extra='<ul class="scene-list">'+v.bullets.map(x=>"<li>"+escapeHTML(x)+"</li>").join("")+"</ul>";
@@ -345,7 +348,7 @@ async function renderAdvancedVisual(scene,visual){
   const svg=svgNode("svg",{viewBox:"0 0 1000 560",role:"img","aria-label":"Illustrated lesson diagram","preserveAspectRatio":"xMidYMid meet"});
   const defs=svgNode("defs");const marker=svgNode("marker",{id:"quev-arrow",markerWidth:"8",markerHeight:"8",refX:"6",refY:"3",orient:"auto"});marker.appendChild(svgNode("path",{d:"M0,0 L0,6 L7,3 z",fill:"#80adf5"}));defs.appendChild(marker);svg.appendChild(defs);
   for(const item of items){
-    const x=clamp(item.x,0,1000),y=clamp(item.y,0,560),w=clamp(item.w,0,1000),h=clamp(item.h,0,560);
+    const x=clamp(item.x,0,999),y=clamp(item.y,0,559),w=clamp(item.w,0,1000-x),h=clamp(item.h,0,560-y);
     const fill=safeSvgColor(item.fill,"none"),stroke=safeSvgColor(item.stroke,"#80adf5");
     let el;
     const sw=clamp(item.strokeWidth,1,12);
@@ -369,7 +372,7 @@ async function renderAdvancedVisual(scene,visual){
   const credits=[];
   for(const {spec,result} of imageResults){
     if(!result)continue;
-    const x=clamp(spec.x,0,1000),y=clamp(spec.y,0,560),w=clamp(spec.w,1,1000),h=clamp(spec.h,1,560);
+    const x=clamp(spec.x,0,999),y=clamp(spec.y,0,559),w=clamp(spec.w,1,1000-x),h=clamp(spec.h,1,560-y);
     const group=svgNode("g",{"data-animate":""});
     group.appendChild(svgNode("rect",{x,y,width:w,height:h,rx:12,fill:"#111c2b",stroke:"#6e9ee4","stroke-width":2}));
     const img=svgNode("image",{x:x+5,y:y+5,width:Math.max(1,w-10),height:Math.max(1,h-10),preserveAspectRatio:"xMidYMid meet",href:result.url});
@@ -473,10 +476,10 @@ function lessonJson(){return JSON.stringify(state.lesson,null,2);}
 async function copyLessonJson(){if(!state.lesson)return toast("No lesson to copy.");try{await navigator.clipboard.writeText(lessonJson());toast("Lesson JSON copied.");}catch{const field=document.createElement("textarea");field.value=lessonJson();document.body.appendChild(field);field.select();const ok=document.execCommand("copy");field.remove();toast(ok?"Lesson JSON copied.":"Clipboard access was blocked.");}}
 function downloadLesson(){if(!state.lesson)return;const blob=new Blob([lessonJson()],{type:"application/json"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="quev-lesson.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
 function openJsonDialog(){$("json-input").value="";$("json-file").value="";$("json-dialog").showModal();}
-function activateImportedLesson(raw){const lesson=parseLesson(raw);stopSpeech();state.betaEnabled=lesson.scenes.some(scene=>scene.visual.images?.length);state.lesson=lesson;state.index=0;state.completed=false;$("welcome").classList.add("hidden");$("studio").classList.remove("hidden");$("json-dialog").close();renderLesson();$("lesson-status").textContent="Lesson imported";toast("Lesson JSON loaded.");}
+function activateImportedLesson(raw){const lesson=parseLesson(raw);state.generationToken++;state.tutorToken++;stopSpeech();state.betaEnabled=lesson.scenes.some(scene=>scene.visual.images?.length);state.lesson=lesson;state.index=0;state.completed=false;$("welcome").classList.add("hidden");$("studio").classList.remove("hidden");$("json-dialog").close();renderLesson();$("lesson-status").textContent="Lesson imported";toast("Lesson JSON loaded.");}
 async function importLessonJson(){const pasted=$("json-input").value.trim(),file=$("json-file").files?.[0];try{let raw=pasted;if(file)raw=await file.text();if(!raw)throw new Error("Choose a JSON file or paste lesson JSON first.");activateImportedLesson(raw);}catch(error){toast("Could not load lesson: "+(error.message||"Invalid JSON"));}}
 
-function newLesson(){state.generationToken++;state.tutorToken++;stopSpeech();state.lesson=null;$("generate-button").disabled=false;$("generate-button").innerHTML="<span>Generate lesson</span><span>↗</span>";$("studio").classList.add("hidden");$("welcome").classList.remove("hidden");$("topic-input").focus();}
+function newLesson(){state.generationToken++;state.tutorToken++;stopSpeech();if($("ask-teacher-button")){$("ask-teacher-button").disabled=false;$("ask-teacher-button").textContent="Ask";}state.lesson=null;$("generate-button").disabled=false;$("generate-button").innerHTML="<span>Generate lesson</span><span>↗</span>";$("studio").classList.add("hidden");$("welcome").classList.remove("hidden");$("topic-input").focus();}
 $("settings-toggle").addEventListener("click",openSettings);
 $("load-models-button").addEventListener("click",loadModels);
 $("save-settings-button").addEventListener("click",saveSettings);
@@ -496,5 +499,10 @@ $("close-library-button").addEventListener("click",()=>$("library-dialog").close
 $("import-json-button").addEventListener("click",importLessonJson);
 $("speed-range").addEventListener("input",e=>$("speed-value").textContent=Number(e.target.value).toFixed(1)+"×");
 document.querySelectorAll(".suggestion").forEach(button=>button.addEventListener("click",()=>{$("topic-input").value=button.textContent;$("topic-input").focus();}));
+["learning-level","lesson-depth","curriculum-select"].forEach(id=>{
+  const control=$(id),saved=localStorage.getItem("quev21."+id);
+  if(saved&&[...control.options].some(option=>option.value===saved))control.value=saved;
+  control.addEventListener("change",()=>localStorage.setItem("quev21."+id,control.value));
+});
 if("speechSynthesis"in window){getVoices();window.speechSynthesis.onvoiceschanged=getVoices;}
 setConnection();
