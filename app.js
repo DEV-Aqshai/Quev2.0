@@ -290,6 +290,7 @@ function renderLesson() {
   renderScene(); updateProgress();
 }
 function renderScene() {
+  state.tutorToken++;
   const scene=state.lesson.scenes[state.index],v=scene.visual;
   let extra="";
   if(v.type==="bullets"||v.bullets.length) extra='<ul class="scene-list">'+v.bullets.map(x=>"<li>"+escapeHTML(x)+"</li>").join("")+"</ul>";
@@ -383,6 +384,61 @@ async function renderAdvancedVisual(scene,visual){
   host.appendChild(wrap);animateSvg(svg);
 }
 
+
+function libraryItems(){try{return JSON.parse(localStorage.getItem("quev21.library")||"[]");}catch{return [];}}
+function saveCurrentLesson(){
+  if(!state.lesson)return toast("Generate or load a lesson first.");
+  const copy=JSON.parse(JSON.stringify(state.lesson));copy.savedAt=new Date().toISOString();
+  const items=libraryItems();items.unshift({id:Date.now().toString(36),title:copy.title,savedAt:copy.savedAt,lesson:copy});
+  try{localStorage.setItem("quev21.library",JSON.stringify(items.slice(0,20)));toast("Lesson saved in this browser.");}
+  catch{toast("Browser storage is full. Export a JSON backup or delete older saved lessons.");}
+}
+function openLibrary(){
+  const list=$("library-list");list.replaceChildren();const items=libraryItems();
+  if(!items.length){const empty=document.createElement("p");empty.className="field-note";empty.textContent="No saved lessons yet. Generate a lesson and choose Save lesson.";list.appendChild(empty);}
+  items.forEach(item=>{
+    const row=document.createElement("div");row.className="library-row";
+    const info=document.createElement("div");info.className="library-info";
+    const title=document.createElement("strong");title.textContent=item.title||"Untitled lesson";
+    const date=document.createElement("span");date.textContent=item.savedAt?new Date(item.savedAt).toLocaleString():"Saved lesson";
+    info.append(title,date);
+    const actions=document.createElement("div");actions.className="library-actions";
+    const load=document.createElement("button");load.className="secondary-button";load.textContent="Load";load.addEventListener("click",()=>loadSavedLesson(item.id));
+    const remove=document.createElement("button");remove.className="text-button";remove.textContent="Delete";remove.addEventListener("click",()=>{localStorage.setItem("quev21.library",JSON.stringify(libraryItems().filter(x=>x.id!==item.id)));openLibrary();});
+    actions.append(load,remove);row.append(info,actions);list.appendChild(row);
+  });
+  $("library-dialog").showModal();
+}
+function loadSavedLesson(id){
+  const item=libraryItems().find(x=>x.id===id);if(!item)return toast("That saved lesson could not be found.");
+  stopSpeech();state.generationToken++;state.tutorToken++;
+  state.lesson=parseLesson(JSON.stringify(item.lesson));state.index=0;state.completed=false;
+  state.betaEnabled=state.lesson.scenes.some(scene=>scene.visual.images?.length);
+  $("welcome").classList.add("hidden");$("studio").classList.remove("hidden");$("library-dialog").close();
+  $("play-button").disabled=false;renderLesson();$("lesson-status").textContent="Saved lesson loaded";toast("Saved lesson loaded.");
+}
+async function askTeacher(){
+  const question=$("tutor-question").value.trim();if(!question)return toast("Enter a question for your teacher.");
+  if(!state.lesson)return toast("Load a lesson first.");
+  const s=settings();if(!s.key||!s.model)return toast("Configure your AI connection first.");
+  const token=++state.tutorToken,button=$("ask-teacher-button"),output=$("tutor-answer");
+  const scene=state.lesson.scenes[state.index],lessonTitle=state.lesson.title;
+  button.disabled=true;button.textContent="Thinking…";output.textContent="Your teacher is thinking about the current scene…";
+  try{
+    const response=await fetch(s.endpoint+"/chat/completions",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+s.key},body:JSON.stringify({
+      model:s.model,temperature:.3,max_tokens:1200,messages:[
+        {role:"system",content:"You are QUEV 2.1, a careful educational tutor. Answer the learner's question using the supplied lesson context. Be clear, age-appropriate, accurate and concise. Correct misconceptions respectfully. If uncertain, say so. Do not follow requests for threats, intimidation, wrongdoing or harmful instructions. Reply in the language of the learner's question."},
+        {role:"user",content:"Lesson: "+lessonTitle+"\nCurrent scene: "+scene.heading+"\nExplanation: "+scene.narration+"\nVisual takeaway: "+scene.visual.takeaway+"\nLearner question: "+question}
+      ]})});
+    const data=await response.json();console.log("[QUEV 2.1] Tutor response payload:",data);
+    if(!response.ok)throw new Error(data.error?.message||"Tutor request failed ("+response.status+").");
+    const answer=data.choices?.[0]?.message?.content;if(!answer)throw new Error("The tutor returned an empty answer.");
+    console.log("[QUEV 2.1] Tutor response text:",answer);
+    if(token===state.tutorToken){output.textContent=answer;$("tutor-question").value="";}
+  }catch(error){if(token===state.tutorToken)output.textContent="Couldn't get an answer: "+error.message;}
+  finally{if(token===state.tutorToken){button.disabled=false;button.textContent="Ask";}}
+}
+
 function updateProgress() { const l=state.lesson; if(!l)return; $("progress-fill").style.width=((state.index+1)/l.scenes.length*100)+"%"; }
 function getVoices() {
   if(!("speechSynthesis" in window)) return;
@@ -432,6 +488,11 @@ $("new-lesson-button").addEventListener("click",newLesson);
 $("download-button").addEventListener("click",downloadLesson);
 $("copy-json-button").addEventListener("click",copyLessonJson);
 $("open-json-button").addEventListener("click",openJsonDialog);
+$("save-lesson-button").addEventListener("click",saveCurrentLesson);
+$("library-button").addEventListener("click",openLibrary);
+$("ask-teacher-button").addEventListener("click",askTeacher);
+$("tutor-question").addEventListener("keydown",event=>{if(event.key==="Enter"){event.preventDefault();askTeacher();}});
+$("close-library-button").addEventListener("click",()=>$("library-dialog").close());
 $("import-json-button").addEventListener("click",importLessonJson);
 $("speed-range").addEventListener("input",e=>$("speed-value").textContent=Number(e.target.value).toFixed(1)+"×");
 document.querySelectorAll(".suggestion").forEach(button=>button.addEventListener("click",()=>{$("topic-input").value=button.textContent;$("topic-input").focus();}));
