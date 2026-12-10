@@ -15,7 +15,9 @@ QUEV (Quantum Units Explained Visually) turns a question into a structured visua
 - Wikimedia Commons image search with AI-defined x/y/width/height placement and visible source/license attribution
 - Browser-native text-to-speech using the Web Speech API
 - Scene-by-scene playback, pause/resume, restart, next scene, voice selection and speech rate
-- Scene outline navigation and lesson JSON export
+- Scene outline navigation, lesson JSON copy/export/import (paste or upload)
+- Tamil-aware lesson generation: learner-facing content follows the request language; Tamil speech selects an installed Tamil browser voice when available
+- Extended SVG drawing toolkit: custom paths, polygons, polylines, arrows, checks, crosses, dots and stars with GSAP stroke-draw animation
 - Responsive dark interface; no backend required
 
 ## Run locally
