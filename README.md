@@ -1,8 +1,8 @@
-# QUEV 2.1 — Questions Unpacked, Explained Visually
+# QUEV 2.2 — Questions Unpacked, Explained Visually
 
-![QUEV 2.1 Status](assets/status-banner.svg)
+![QUEV 2.2 Status](assets/status-banner.svg)
 
-QUEV turns a learner's question into a structured visual lesson with browser narration, synchronized scene subtitles and contextual AI tutoring. Version 2.1 focuses on dependable generation, learner-aware explanations and a local lesson library.
+QUEV turns a learner's question into a structured visual lesson with browser narration, synchronized scene subtitles and contextual AI tutoring. Version 2.2 expands the lesson canvas with richer SVG drawing, mind maps, scene transitions, draw-on animation and interactive learning components.
 
 ## What's new in 2.1
 
@@ -13,6 +13,13 @@ QUEV turns a learner's question into a structured visual lesson with browser nar
 - **Lesson shape validation:** generated and imported lessons are checked for required fields and reasonable scene counts before rendering.
 - **Output-limit detection:** token-truncated responses now produce a specific message rather than being treated as complete lessons.
 - **Full response diagnostics:** the browser console logs the API payload and raw lesson/tutor response. Open DevTools → Console to inspect them.
+- **Canvas drawing toolkit:** rounded rectangles, triangles, diamonds, hexagons, arcs, axes and grids, plus safer custom SVG paths, styling, rotation and opacity.
+- **Mind maps:** a central concept with branches and child concepts, laid out by QUEV.
+- **Scene transitions:** fade, slide, zoom, wipe or none.
+- **Draw animations:** SVG strokes animate in sequence; reduced-motion preferences are respected.
+- **Interactive canvas:** reveal/toggle explanations and multiple-choice checks.
+- **Visual fallback:** missing or invalid custom drawings fall back to diagrams built from scene nodes or bullets.
+- **Safer SVG rendering:** SVG DOM construction, viewBox clipping, path filtering and unsupported-shape rejection.
 - **Original 2.0 preserved:** the previous app source, styles, README and logo/status assets are copied into `archive/QUEV-2.0/`.
 
 ## Existing capabilities retained
@@ -21,7 +28,7 @@ QUEV turns a learner's question into a structured visual lesson with browser nar
 - Manual model ID entry
 - Structured JSON lesson generation
 - Canvas renderer for explanations, bullets, equations and diagrams
-- SVG drawing toolkit on a normalized 1000×560 canvas
+- Expanded SVG drawing toolkit on a normalized 1000×560 canvas, including mind maps and fallback diagrams
 - GSAP scene entrance animations with reduced-motion fallback
 - Optional Wikimedia Commons image search with AI-defined placement and visible attribution
 - Browser-native text-to-speech, scene playback, voice selection and speed control
