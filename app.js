@@ -391,7 +391,7 @@ async function renderAdvancedVisual(scene,visual){
 }
 
 
-function libraryItems(){try{return JSON.parse(localStorage.getItem("quev21.library")||"[]");}catch{return [];}}
+function libraryItems(){try{const items=JSON.parse(localStorage.getItem("quev21.library")||"[]");return Array.isArray(items)?items:[];}catch{return [];}}
 function saveCurrentLesson(){
   if(!state.lesson)return toast("Generate or load a lesson first.");
   const copy=JSON.parse(JSON.stringify(state.lesson));copy.savedAt=new Date().toISOString();
@@ -410,7 +410,7 @@ function openLibrary(){
     info.append(title,date);
     const actions=document.createElement("div");actions.className="library-actions";
     const load=document.createElement("button");load.className="secondary-button";load.textContent="Load";load.addEventListener("click",()=>loadSavedLesson(item.id));
-    const remove=document.createElement("button");remove.className="text-button";remove.textContent="Delete";remove.addEventListener("click",()=>{localStorage.setItem("quev21.library",JSON.stringify(libraryItems().filter(x=>x.id!==item.id)));openLibrary();});
+    const remove=document.createElement("button");remove.className="text-button";remove.textContent="Delete";remove.addEventListener("click",()=>{localStorage.setItem("quev21.library",JSON.stringify(libraryItems().filter(x=>x.id!==item.id)));$("library-dialog").close();openLibrary();});
     actions.append(load,remove);row.append(info,actions);list.appendChild(row);
   });
   $("library-dialog").showModal();
