@@ -122,9 +122,73 @@ async function generateLesson() {
     toast(error.message || "Lesson generation failed.");
   } finally { $("generate-button").disabled = false; $("generate-button").innerHTML = "<span>Generate lesson</span><span>↗</span>"; }
 }
+function extractJsonObject(raw) {
+  let text=String(raw||"").replace(/^\uFEFF/,"").trim();
+  text=text.replace(/^\x60{3}(?:json)?\s*/i,"").replace(/\s*\x60{3}$/,"").trim();
+  const start=text.indexOf("{");
+  if(start<0)throw new Error("The AI response did not contain a JSON lesson object.");
+  let depth=0,inString=false,escaped=false,end=-1;
+  for(let i=start;i<text.length;i++){
+    const c=text[i];
+    if(inString){if(escaped)escaped=false;else if(c==="\\")escaped=true;else if(c==='"')inString=false;continue;}
+    if(c==='"'){inString=true;continue;}
+    if(c==="{")depth++;
+    else if(c==="}"&&--depth===0){end=i+1;break;}
+  }
+  return end>0?text.slice(start,end):text.slice(start);
+}
+function repairJsonText(input) {
+  let out="",inString=false,escaped=false;
+  for(let i=0;i<input.length;i++){
+    const c=input[i];
+    if(inString){
+      if(escaped){
+        if('"\\/bfnrtu'.includes(c))out+="\\"+c;
+        else out+="\\\\"+c;
+        escaped=false;continue;
+      }
+      if(c==="\\"){escaped=true;continue;}
+      if(c==='"'){
+        let j=i+1;while(j<input.length&&/\s/.test(input[j]))j++;
+        if(j===input.length||[",","]","}"].includes(input[j])){out+='"';inString=false;}
+        else out+='\\"';
+        continue;
+      }
+      if(c==="\n"){out+="\\n";continue;}
+      if(c==="\r"){out+="\\r";continue;}
+      if(c==="\t"){out+="\\t";continue;}
+      if(c.charCodeAt(0)<32){out+=" ";continue;}
+      out+=c;continue;
+    }
+    if(c==='"'){inString=true;out+=c;continue;}
+    out+=c;
+  }
+  if(escaped)out+="\\\\";
+  let cleaned="",quoted=false,slash=false;
+  for(let i=0;i<out.length;i++){
+    const c=out[i];
+    if(quoted){cleaned+=c;if(slash)slash=false;else if(c==="\\")slash=true;else if(c==='"')quoted=false;continue;}
+    if(c==='"'){quoted=true;cleaned+=c;continue;}
+    if(c===","){let j=i+1;while(j<out.length&&/\s/.test(out[j]))j++;if(out[j]==="]"||out[j]==="}")continue;}
+    cleaned+=c;
+  }
+  return cleaned;
+}
 function parseLesson(raw) {
-  let text = raw.trim().replace(/^```(?:json)?\s*/i,"").replace(/\s*```$/,"");
-  let lesson; try { lesson = JSON.parse(text); } catch { const start=text.indexOf("{"), end=text.lastIndexOf("}"); if(start<0||end<=start) throw new Error("The model did not return valid JSON. Try another model."); lesson=JSON.parse(text.slice(start,end+1)); }
+  const text=extractJsonObject(raw);
+  let lesson,firstError;
+  try{lesson=JSON.parse(text);}
+  catch(error){
+    firstError=error;
+    try{lesson=JSON.parse(repairJsonText(text));}
+    catch(repairError){
+      const match=/position (\d+)/.exec(firstError.message||"");
+      const position=match?Number(match[1]):-1;
+      const excerpt=position>=0?text.slice(Math.max(0,position-90),Math.min(text.length,position+90)):"";
+      console.warn("QUEV JSON parse failed",firstError,repairError,excerpt);
+      throw new Error("The AI returned malformed lesson JSON and automatic repair could not recover it. Try generating again or select a model with more reliable JSON output.");
+    }
+  }
   if (!lesson || !Array.isArray(lesson.scenes) || !lesson.scenes.length) throw new Error("The model response has no lesson scenes.");
   lesson.scenes = lesson.scenes.map((scene,i) => {
     const v=scene.visual||{};
