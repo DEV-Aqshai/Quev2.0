@@ -37,3 +37,12 @@ dialog{background:#101823;border:1px solid #314157;border-radius:15px;color:var(
 .library-info{display:grid;gap:5px;min-width:0}.library-info strong{font-size:13px;overflow-wrap:anywhere}.library-info span{font:10px 'DM Mono',monospace;color:#71839b}
 .library-actions{display:flex;align-items:center;gap:8px}.library-actions .secondary-button{padding:8px 11px}
 @media(max-width:600px){.learning-preferences{grid-template-columns:1fr}.tutor-heading{align-items:flex-start;flex-direction:column}.tutor-hint{font-size:9px}.library-row{align-items:flex-start;flex-direction:column}.tutor-input-row{grid-template-columns:1fr auto}}
+
+/* QUEV 2.2 canvas transitions and interactions */
+.lesson-canvas.scene-enter[data-transition="fade"]{animation:quevFade .42s ease both}
+.lesson-canvas.scene-enter[data-transition="slide"]{animation:quevSlide .46s ease both}
+.lesson-canvas.scene-enter[data-transition="zoom"]{animation:quevZoom .42s ease both}
+.lesson-canvas.scene-enter[data-transition="wipe"]{animation:quevWipe .5s ease both}
+@keyframes quevFade{from{opacity:.25}to{opacity:1}}@keyframes quevSlide{from{opacity:.25;transform:translateX(18px)}to{opacity:1;transform:translateX(0)}}@keyframes quevZoom{from{opacity:.2;transform:scale(.975)}to{opacity:1;transform:scale(1)}}@keyframes quevWipe{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
+.canvas-interactions{display:grid;gap:10px;margin-top:20px;padding:17px;border:1px solid #2a3c54;border-radius:13px;background:linear-gradient(140deg,#14243a,#101a28)}.interaction-heading{font:10px 'DM Mono',monospace;letter-spacing:1.2px;color:#8db6f7}.canvas-interaction{padding:12px;border:1px solid #2a3b50;border-radius:9px;background:#0c1521}.canvas-interaction>p:first-child{margin:0 0 10px;color:#dce7f6;font-size:13px;line-height:1.6}.interaction-reveal,.interaction-option{border:1px solid #45658d;background:#172b45;color:#cfe1fb;border-radius:7px;padding:8px 11px;font:12px 'DM Sans';cursor:pointer;margin:4px 5px 4px 0}.interaction-reveal:hover,.interaction-option:hover{border-color:#8db6f7;background:#1d3859}.interaction-answer,.interaction-feedback{margin:10px 0 0;color:#9eb4d0;font-size:12px;line-height:1.65;white-space:pre-wrap}.interaction-feedback[data-correct="true"]{color:#8de0bd}
+@media(prefers-reduced-motion:reduce){.lesson-canvas.scene-enter{animation:none!important}}
