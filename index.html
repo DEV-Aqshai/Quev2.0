@@ -20,6 +20,14 @@
         <div class="composer">
           <label for="topic-input">WHAT DO YOU WANT TO LEARN?</label>
           <textarea id="topic-input" rows="3" placeholder="e.g. Explain electromagnetic induction from the basics, with examples..."></textarea>
+          <div class="beta-option">
+            <label class="beta-switch" for="beta-toggle">
+              <input type="checkbox" id="beta-toggle">
+              <span class="beta-switch-track" aria-hidden="true"></span>
+              <span class="beta-label">Beta visuals <em>BETA</em></span>
+            </label>
+            <span class="beta-description">Allow reference images inside the lesson canvas</span>
+          </div>
           <div class="composer-bottom">
             <span class="hint">Be curious. Go as deep as you need.</span>
             <button class="primary-button" id="generate-button"><span>Generate lesson</span><span aria-hidden="true">↗</span></button>
