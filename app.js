@@ -80,7 +80,7 @@ const schema = {
               equation: { type: "string" },
               nodes: { type: "array", items: { type: "string" } },
               takeaway: { type: "string" },
-              elements: { type: "array", items: { type: "object", required: ["type","x","y","w","h","text","fill","stroke"], properties: { type: { type: "string", enum: ["rect","circle","ellipse","line","text"] }, x: { type: "number" }, y: { type: "number" }, w: { type: "number" }, h: { type: "number" }, text: { type: "string" }, fill: { type: "string" }, stroke: { type: "string" }, strokeWidth: { type: "number" }, fontSize: { type: "number" } }, additionalProperties: false } },
+              elements: { type: "array", items: { type: "object", required: ["type","x","y","w","h","text","fill","stroke"], properties: { type: { type: "string", enum: ["rect","circle","ellipse","line","text","path","polygon","polyline","arrow","check","cross","dot","star"] }, x: { type: "number" }, y: { type: "number" }, w: { type: "number" }, h: { type: "number" }, text: { type: "string" }, fill: { type: "string" }, stroke: { type: "string" }, strokeWidth: { type: "number" }, fontSize: { type: "number" }, d: { type: "string" }, points: { type: "string" }, }, additionalProperties: false } },
               images: { type: "array", items: { type: "object", required: ["query","x","y","w","h","caption"], properties: { query: { type: "string" }, x: { type: "number" }, y: { type: "number" }, w: { type: "number" }, h: { type: "number" }, caption: { type: "string" } }, additionalProperties: false } }
             }
           }
@@ -89,8 +89,8 @@ const schema = {
     }
   }
 };
-function systemPrompt() {
- return `You are QUEV (Quantum Units Explained Visually), an exceptional patient teacher and instructional designer. Teach the user's topic from first principles through a complete, logically sequenced lesson. Assume the learner is curious, not necessarily experienced. Do not skip prerequisite ideas. Explain terminology, mechanisms, examples, common misconceptions and applications where relevant. For long topics create enough scenes to teach thoroughly (usually 8–16; more if genuinely needed), not an artificially short summary. Every scene must have useful canvas content and natural spoken narration. Keep each scene's narration to roughly 2–5 spoken sentences so playback remains smooth. The subtitle must be the exact narration text, not a summary. Visuals must be meaningful and renderable using only the supplied fields. In addition to text, create real SVG drawings whenever they improve understanding: use elements with type rect/circle/ellipse/line/text and normalized x,y,w,h coordinates on a 1000×560 canvas. Use fill/stroke colors, short text labels, and sensible layering. Use images only when a real reference image materially helps: provide 1–2 concise Wikimedia Commons image search queries and explicit normalized x,y,w,h placements so images appear at the exact intended positions. Do not request copyrighted logos or decorative filler. Use empty arrays when not needed. For diagrams, nodes are ordered labels connected conceptually in sequence. For equations, use readable plain-text notation. Do not include markdown fences or text outside the JSON object. Return JSON matching this schema: ${JSON.stringify(schema)}`;
+function systemPrompt(languageHint = "the same language as the learner's request") {
+ return `You are QUEV (Quantum Units Explained Visually), an exceptional patient teacher and instructional designer. Teach the user's topic from first principles through a complete, logically sequenced lesson. LANGUAGE POLICY: Write every learner-facing field (title, description, headings, narration, subtitles, visual titles, body text, labels, bullets, takeaways and diagram text) in ${languageHint}. If the request is in Tamil, use natural, clear Tamil script (தமிழ்), retain standard scientific and mathematical terms where useful, and explain difficult English technical terms in Tamil. Never transliterate Tamil into Latin characters unless the learner uses Tanglish. Keep JSON keys and SVG attribute names in English. Assume the learner is curious, not necessarily experienced. Do not skip prerequisite ideas. Explain terminology, mechanisms, examples, common misconceptions and applications where relevant. For long topics create enough scenes to teach thoroughly (usually 8–16; more if genuinely needed), not an artificially short summary. Every scene must have useful canvas content and natural spoken narration. Keep each scene's narration to roughly 2–5 spoken sentences so playback remains smooth. The subtitle must be the exact narration text, not a summary. Visuals must be meaningful and renderable using only the supplied fields. In addition to text, create precise, information-rich SVG drawings whenever they improve understanding. You have a free-form SVG drawing toolkit: rect, circle, ellipse, line, text, path (SVG path data in d), polygon and polyline (coordinate pairs in points), arrow, check, cross, dot and star. Use normalized x,y,w,h coordinates on a 1000×560 canvas; path d and points coordinates use that same viewBox. Combine primitives into custom diagrams, circuit symbols, graphs, anatomy, flow diagrams, axes, brackets, arrows, ticks, marks, X marks and annotations. Use deliberate layering, consistent stroke widths, restrained colors and concise labels. Prefer custom SVG over generic text boxes when a visual explanation is clearer. Avoid decorative speech bubbles, floating bubbles and redundant callout text. Keep all SVG geometry within the viewBox. Use images only when a real reference image materially helps: provide 1–2 concise Wikimedia Commons image search queries and explicit normalized x,y,w,h placements so images appear at the exact intended positions. Do not request copyrighted logos or decorative filler. Use empty arrays when not needed. Do not add decorative speech bubbles, floating chat bubbles, fake UI labels, or redundant text callouts. For diagrams, nodes are ordered labels connected conceptually in sequence. For equations, use readable plain-text notation. Do not include markdown fences or text outside the JSON object. Return JSON matching this schema: ${JSON.stringify(schema)}`;
 }
 async function generateLesson() {
   const topic = $("topic-input").value.trim(); if (!topic) return toast("Enter a topic first.");
@@ -102,8 +102,8 @@ async function generateLesson() {
     const response = await fetch(s.endpoint + "/chat/completions", {
       method:"POST", headers:{"Content-Type":"application/json","Authorization":"Bearer "+s.key},
       body:JSON.stringify({model:s.model,temperature:0.35,max_tokens:12000,response_format:{type:"json_object"},messages:[
-        {role:"system",content:systemPrompt()},
-        {role:"user",content:"Teach me this topic in a complete, detailed, beginner-friendly lesson: "+topic+"\nMake the lesson coherent, accurate and progressive. Include practical examples and a recap."}
+        {role:"system",content:systemPrompt(/[\\u0B80-\\u0BFF]/.test(topic) ? "Tamil (தமிழ்)" : "the same language as the learner's request")},
+        {role:"user",content:"Teach me this topic in a complete, detailed, beginner-friendly lesson. Detect and preserve the language of my request; if it is Tamil or Tanglish, teach in natural Tamil script. Topic: "+topic+"\\nMake the lesson coherent, accurate and progressive. Include practical examples and a recap."}
       ]})
     });
     const data = await response.json();
@@ -130,7 +130,7 @@ function parseLesson(raw) {
     return {heading:String(scene.heading||"Scene "+(i+1)),narration,subtitle:narration,visual:{
       type:["explain","bullets","equation","diagram","comparison"].includes(v.type)?v.type:"explain",
       title:String(v.title||scene.heading||""),body:String(v.body||""),bullets:Array.isArray(v.bullets)?v.bullets.map(String):[],
-      equation:String(v.equation||""),nodes:Array.isArray(v.nodes)?v.nodes.map(String):[],takeaway:String(v.takeaway||""),elements:Array.isArray(v.elements)?v.elements.slice(0,30).map(e=>({type:["rect","circle","ellipse","line","text"].includes(e.type)?e.type:"text",x:Number(e.x)||0,y:Number(e.y)||0,w:Number(e.w)||0,h:Number(e.h)||0,text:String(e.text||""),fill:String(e.fill||"none"),stroke:String(e.stroke||"#80adf5"),strokeWidth:Number(e.strokeWidth)||2,fontSize:Number(e.fontSize)||22})):[],images:Array.isArray(v.images)?v.images.slice(0,2).map(im=>({query:String(im.query||""),x:Number(im.x)||0,y:Number(im.y)||0,w:Number(im.w)||0,h:Number(im.h)||0,caption:String(im.caption||"")})):[]
+      equation:String(v.equation||""),nodes:Array.isArray(v.nodes)?v.nodes.map(String):[],takeaway:String(v.takeaway||""),elements:Array.isArray(v.elements)?v.elements.slice(0,100).map(e=>({type:["rect","circle","ellipse","line","text","path","polygon","polyline","arrow","check","cross","dot","star"].includes(e.type)?e.type:"text",x:Number(e.x)||0,y:Number(e.y)||0,w:Number(e.w)||0,h:Number(e.h)||0,text:String(e.text||""),fill:String(e.fill||"none"),stroke:String(e.stroke||"#80adf5"),strokeWidth:Number(e.strokeWidth)||2,fontSize:Number(e.fontSize)||22,d:String(e.d||"").slice(0,3000),points:String(e.points||"").slice(0,3000)})):[],images:Array.isArray(v.images)?v.images.slice(0,2).map(im=>({query:String(im.query||""),x:Number(im.x)||0,y:Number(im.y)||0,w:Number(im.w)||0,h:Number(im.h)||0,caption:String(im.caption||"")})):[]
     }};
   });
   lesson.title=String(lesson.title||"Your lesson"); lesson.description=String(lesson.description||"An AI-generated guided lesson.");
@@ -179,8 +179,15 @@ async function commonsImage(query){
 }
 function animateSvg(svg){
   if(!window.gsap||window.matchMedia("(prefers-reduced-motion: reduce)").matches)return;
-  const targets=svg.querySelectorAll("[data-animate]");
-  window.gsap.fromTo(targets,{opacity:0,y:12,scale:.96,transformOrigin:"50% 50%"},{opacity:1,y:0,scale:1,duration:.65,stagger:.09,ease:"power2.out",clearProps:"transform"});
+  const targets=[...svg.querySelectorAll("[data-animate]")];
+  const tl=window.gsap.timeline({defaults:{ease:"power2.out"}});
+  targets.forEach((el,index)=>{
+    const length=typeof el.getTotalLength==="function"?(()=>{try{return el.getTotalLength()}catch{return 0}})():0;
+    if(length>0&&["path","line","polyline","polygon"].includes(el.tagName)){
+      el.style.strokeDasharray=String(length);el.style.strokeDashoffset=String(length);
+      tl.to(el,{opacity:1,strokeDashoffset:0,duration:.75},index*.045);
+    }else tl.fromTo(el,{opacity:0,scale:.94,transformOrigin:"50% 50%"},{opacity:1,scale:1,duration:.5},index*.045);
+  });
 }
 async function renderAdvancedVisual(scene,visual){
   const host=$("lesson-canvas");const token=state.renderToken=(state.renderToken||0)+1;
@@ -194,11 +201,20 @@ async function renderAdvancedVisual(scene,visual){
     const x=clamp(item.x,0,1000),y=clamp(item.y,0,560),w=clamp(item.w,0,1000),h=clamp(item.h,0,560);
     const fill=safeSvgColor(item.fill,"none"),stroke=safeSvgColor(item.stroke,"#80adf5");
     let el;
-    if(item.type==="circle")el=svgNode("circle",{cx:x+w/2,cy:y+h/2,r:Math.max(2,Math.min(w,h)/2),fill,stroke,"stroke-width":clamp(item.strokeWidth,0,12)});
-    else if(item.type==="ellipse")el=svgNode("ellipse",{cx:x+w/2,cy:y+h/2,rx:w/2,ry:h/2,fill,stroke,"stroke-width":clamp(item.strokeWidth,0,12)});
-    else if(item.type==="line")el=svgNode("line",{x1:x,y1:y,x2:x+w,y2:y+h,stroke,"stroke-width":clamp(item.strokeWidth,1,12),"marker-end":"url(#quev-arrow)"});
-    else if(item.type==="text"){el=svgNode("text",{x,y:y+clamp(item.fontSize,12,42),fill:safeSvgColor(item.fill,"#e4efff"),"font-size":clamp(item.fontSize,12,42),"font-weight":"600"},String(item.text||"").slice(0,110));}
-    else el=svgNode("rect",{x,y,width:w,height:h,rx:14,fill,stroke,"stroke-width":clamp(item.strokeWidth,0,12)});
+    const sw=clamp(item.strokeWidth,1,12);
+    if(item.type==="circle")el=svgNode("circle",{cx:x+w/2,cy:y+h/2,r:Math.max(2,Math.min(w,h)/2),fill,stroke,"stroke-width":sw});
+    else if(item.type==="ellipse")el=svgNode("ellipse",{cx:x+w/2,cy:y+h/2,rx:w/2,ry:h/2,fill,stroke,"stroke-width":sw});
+    else if(item.type==="line")el=svgNode("line",{x1:x,y1:y,x2:x+w,y2:y+h,stroke,"stroke-width":sw});
+    else if(item.type==="arrow")el=svgNode("line",{x1:x,y1:y,x2:x+w,y2:y+h,stroke,"stroke-width":sw,"marker-end":"url(#quev-arrow)"});
+    else if(item.type==="path"&&/^[\\s\\d.,MmLlHhVvCcSsQqTtAaZz+-]+$/.test(item.d||""))el=svgNode("path",{d:item.d,fill,stroke,"stroke-width":sw,"stroke-linecap":"round","stroke-linejoin":"round"});
+    else if((item.type==="polygon"||item.type==="polyline")&&/^[\\s\\d.,+-]+$/.test(item.points||""))el=svgNode(item.type,{points:item.points,fill:item.type==="polygon"?fill:"none",stroke,"stroke-width":sw,"stroke-linecap":"round","stroke-linejoin":"round"});
+    else if(item.type==="check")el=svgNode("path",{d:"M "+(x+w*.08)+" "+(y+h*.52)+" L "+(x+w*.38)+" "+(y+h*.82)+" L "+(x+w*.92)+" "+(y+h*.15),fill:"none",stroke,"stroke-width":Math.max(3,sw*1.7),"stroke-linecap":"round","stroke-linejoin":"round"});
+    else if(item.type==="cross")el=svgNode("path",{d:"M "+(x+w*.15)+" "+(y+h*.15)+" L "+(x+w*.85)+" "+(y+h*.85)+" M "+(x+w*.85)+" "+(y+h*.15)+" L "+(x+w*.15)+" "+(y+h*.85),fill:"none",stroke,"stroke-width":Math.max(3,sw*1.7),"stroke-linecap":"round"});
+    else if(item.type==="dot")el=svgNode("circle",{cx:x+w/2,cy:y+h/2,r:Math.max(3,Math.min(w||12,h||12)/2),fill:fill==="none"?stroke:fill,stroke,"stroke-width":sw});
+    else if(item.type==="star")el=svgNode("path",{d:Array.from({length:10},(_,i)=>{const a=-Math.PI/2+i*Math.PI/5,r=(i%2?w:h)/2;return (i?"L":"M")+(x+w/2+Math.cos(a)*r)+" "+(y+h/2+Math.sin(a)*r)}).join(" ")+" Z",fill,stroke,"stroke-width":sw});
+    else if(item.type==="text"){el=svgNode("text",{x,y:y+clamp(item.fontSize,12,48),fill:safeSvgColor(item.fill,"#e4efff"),"font-size":clamp(item.fontSize,12,48),"font-weight":"600"},String(item.text||"").slice(0,160));}
+    else if(item.type==="rect")el=svgNode("rect",{x,y,width:w,height:h,rx:clamp(item.rx,0,40),fill,stroke,"stroke-width":sw});
+    else el=svgNode("rect",{x,y,width:w,height:h,rx:0,fill,stroke,"stroke-width":sw});
     el.setAttribute("data-animate","");svg.appendChild(el);
   }
   const imageResults=await Promise.all(imageSpecs.map(async spec=>{try{return {spec,result:await commonsImage(spec.query)};}catch{return {spec,result:null};}}));
@@ -236,7 +252,11 @@ function speakCurrent(token) {
   const scene=state.lesson.scenes[state.index]; renderScene();
   if(!("speechSynthesis" in window)){state.playing=false;toast("This browser does not support speech synthesis.");return;}
   const utterance=new SpeechSynthesisUtterance(scene.narration||scene.subtitle);
-  const voice=selectedVoice(); if(voice)utterance.voice=voice;
+  const requestedVoice=selectedVoice();
+  const tamilText=/[\\u0B80-\\u0BFF]/.test(scene.narration||scene.subtitle||"");
+  const tamilVoice=tamilText?state.voices.find(v=>/^ta([_-]|$)/i.test(v.lang)):null;
+  const voice=requestedVoice||tamilVoice||null; if(voice)utterance.voice=voice;
+  if(tamilText)utterance.lang=voice?.lang||"ta-IN";
   utterance.rate=Number($("speed-range").value); utterance.onstart=()=>{if(token===state.runToken){$("sound-wave").classList.add("playing");$("narration-status").textContent="Speaking…";}};
   utterance.onend=()=>{if(token!==state.runToken||!state.playing)return;state.index++;if(state.index>=state.lesson.scenes.length){finishPlayback();return;}renderScene();updateProgress();speakCurrent(token);};
   utterance.onerror=(event)=>{if(token!==state.runToken)return;if(event.error!=="canceled"&&event.error!=="interrupted")toast("Speech playback encountered an error.");state.playing=false;syncPlaybackUI();};
@@ -247,7 +267,13 @@ function finishPlayback(){state.playing=false;state.completed=true;state.utteran
 function stopSpeech(){state.runToken++;state.playing=false;state.utterance=null;if("speechSynthesis"in window)window.speechSynthesis.cancel();$("sound-wave").classList.remove("playing");}
 function togglePlayback(){if(!state.lesson)return;if(state.completed){state.index=0;state.completed=false;}if(state.playing){state.playing=false;if("speechSynthesis"in window)window.speechSynthesis.pause();syncPlaybackUI();return;}if("speechSynthesis"in window&&window.speechSynthesis.paused){state.playing=true;window.speechSynthesis.resume();syncPlaybackUI();return;}state.playing=true;const token=++state.runToken;speakCurrent(token);}
 function nextScene(){if(!state.lesson)return;stopSpeech();if(state.index<state.lesson.scenes.length-1)state.index++;else state.index=0;state.completed=false;renderScene();updateProgress();}
-function downloadLesson(){if(!state.lesson)return;const blob=new Blob([JSON.stringify(state.lesson,null,2)],{type:"application/json"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="quev-lesson.json";a.click();URL.revokeObjectURL(url);}
+function lessonJson(){return JSON.stringify(state.lesson,null,2);}
+async function copyLessonJson(){if(!state.lesson)return toast("No lesson to copy.");try{await navigator.clipboard.writeText(lessonJson());toast("Lesson JSON copied.");}catch{const field=document.createElement("textarea");field.value=lessonJson();document.body.appendChild(field);field.select();const ok=document.execCommand("copy");field.remove();toast(ok?"Lesson JSON copied.":"Clipboard access was blocked.");}}
+function downloadLesson(){if(!state.lesson)return;const blob=new Blob([lessonJson()],{type:"application/json"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="quev-lesson.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+function openJsonDialog(){$("json-input").value="";$("json-file").value="";$("json-dialog").showModal();}
+function activateImportedLesson(raw){const lesson=parseLesson(raw);stopSpeech();state.lesson=lesson;state.index=0;state.completed=false;$("welcome").classList.add("hidden");$("studio").classList.remove("hidden");$("json-dialog").close();renderLesson();$("lesson-status").textContent="Lesson imported";toast("Lesson JSON loaded.");}
+async function importLessonJson(){const pasted=$("json-input").value.trim(),file=$("json-file").files?.[0];try{let raw=pasted;if(file)raw=await file.text();if(!raw)throw new Error("Choose a JSON file or paste lesson JSON first.");activateImportedLesson(raw);}catch(error){toast("Could not load lesson: "+(error.message||"Invalid JSON"));}}
+
 function newLesson(){stopSpeech();state.lesson=null;$("studio").classList.add("hidden");$("welcome").classList.remove("hidden");$("topic-input").focus();}
 $("settings-toggle").addEventListener("click",openSettings);
 $("load-models-button").addEventListener("click",loadModels);
@@ -258,6 +284,9 @@ $("restart-button").addEventListener("click",()=>{if(!state.lesson)return;stopSp
 $("next-button").addEventListener("click",nextScene);
 $("new-lesson-button").addEventListener("click",newLesson);
 $("download-button").addEventListener("click",downloadLesson);
+$("copy-json-button").addEventListener("click",copyLessonJson);
+$("open-json-button").addEventListener("click",openJsonDialog);
+$("import-json-button").addEventListener("click",importLessonJson);
 $("speed-range").addEventListener("input",e=>$("speed-value").textContent=Number(e.target.value).toFixed(1)+"×");
 document.querySelectorAll(".suggestion").forEach(button=>button.addEventListener("click",()=>{$("topic-input").value=button.textContent;$("topic-input").focus();}));
 if("speechSynthesis"in window){getVoices();window.speechSynthesis.onvoiceschanged=getVoices;}
