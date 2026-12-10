@@ -133,11 +133,15 @@ async function generateLesson() {
     $("play-button").disabled=false;
     renderLesson(); toast("Your lesson is ready.");
   } catch (error) {
+    if(generationToken!==state.generationToken)return;
+    $("play-button").disabled=false;
     $("lesson-title").textContent = "Couldn't generate lesson";
     $("lesson-description").textContent = error.message;
     $("lesson-canvas").innerHTML = '<div class="canvas-placeholder"><h3>Something went wrong</h3><p>'+escapeHTML(error.message)+'</p></div>';
+    $("subtitle-text").textContent="No lesson subtitles are available until generation succeeds.";
+    $("scene-list").replaceChildren(); $("scene-total").textContent="0 SCENES"; $("lesson-status").textContent="Generation failed";
     toast(error.message || "Lesson generation failed.");
-  } finally { $("generate-button").disabled = false; $("generate-button").innerHTML = "<span>Generate lesson</span><span>↗</span>"; }
+  } finally { if(generationToken===state.generationToken){ $("generate-button").disabled = false; $("generate-button").innerHTML = "<span>Generate lesson</span><span>↗</span>"; } }
 }
 function extractJsonObject(raw) {
   let text=String(raw||"").replace(/^\uFEFF/,"").trim();
@@ -209,6 +213,7 @@ function parseAIResponse(raw) {
 }
 function renderRejection(result) {
   stopSpeech(); state.renderToken++; state.tutorToken++;
+  $("play-button").disabled=true; state.renderToken++; state.tutorToken++;
   $("play-button").disabled=true;
   state.lesson=null; state.index=0; state.completed=false;
   $("lesson-title").textContent="No lesson generated";
@@ -415,7 +420,7 @@ function openJsonDialog(){$("json-input").value="";$("json-file").value="";$("js
 function activateImportedLesson(raw){const lesson=parseLesson(raw);stopSpeech();state.betaEnabled=lesson.scenes.some(scene=>scene.visual.images?.length);state.lesson=lesson;state.index=0;state.completed=false;$("welcome").classList.add("hidden");$("studio").classList.remove("hidden");$("json-dialog").close();renderLesson();$("lesson-status").textContent="Lesson imported";toast("Lesson JSON loaded.");}
 async function importLessonJson(){const pasted=$("json-input").value.trim(),file=$("json-file").files?.[0];try{let raw=pasted;if(file)raw=await file.text();if(!raw)throw new Error("Choose a JSON file or paste lesson JSON first.");activateImportedLesson(raw);}catch(error){toast("Could not load lesson: "+(error.message||"Invalid JSON"));}}
 
-function newLesson(){stopSpeech();state.lesson=null;$("studio").classList.add("hidden");$("welcome").classList.remove("hidden");$("topic-input").focus();}
+function newLesson(){state.generationToken++;state.tutorToken++;stopSpeech();state.lesson=null;$("generate-button").disabled=false;$("generate-button").innerHTML="<span>Generate lesson</span><span>↗</span>";$("studio").classList.add("hidden");$("welcome").classList.remove("hidden");$("topic-input").focus();}
 $("settings-toggle").addEventListener("click",openSettings);
 $("load-models-button").addEventListener("click",loadModels);
 $("save-settings-button").addEventListener("click",saveSettings);
