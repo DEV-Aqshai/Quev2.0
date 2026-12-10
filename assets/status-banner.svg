@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="320" viewBox="0 0 1200 320" role="img" aria-labelledby="ttl dsc">
-  <title id="ttl">QUEV v2.0 — Active Development</title>
+  <title id="ttl">QUEV 2.1 — Active Development</title>
   <desc id="dsc">QUEV, Quantum Units Explained Visually. An AI-powered visual learning app in active development. Open source, MIT licensed, no backend required.</desc>
 
   <defs>
@@ -62,8 +62,8 @@
   </g>
 
   <!-- wordmark -->
-  <text x="166" y="96" font-family="Inter, 'Segoe UI', Arial, sans-serif" font-size="38" font-weight="800" letter-spacing="-1.4" fill="#edf3fc">QUEV<tspan font-size="17" font-weight="600" letter-spacing="-.2" fill="#5594ff">.2.0</tspan></text>
-  <text x="167" y="124" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace" font-size="10.5" font-weight="500" letter-spacing="2.7" fill="#7c8da4">QUANTUM UNITS EXPLAINED VISUALLY</text>
+  <text x="166" y="96" font-family="Inter, 'Segoe UI', Arial, sans-serif" font-size="38" font-weight="800" letter-spacing="-1.4" fill="#edf3fc">QUEV<tspan font-size="17" font-weight="600" letter-spacing="-.2" fill="#5594ff">.2.1</tspan></text>
+  <text x="167" y="124" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace" font-size="10.5" font-weight="500" letter-spacing="2.7" fill="#7c8da4">QUESTIONS UNPACKED, EXPLAINED VISUALLY</text>
 
   <!-- status block -->
   <text x="1144" y="72" text-anchor="end" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace" font-size="9.5" font-weight="500" letter-spacing="2.2" fill="#5f7187">PROJECT STATUS</text>
@@ -91,5 +91,5 @@
     <rect x="636" y="266" width="4" height="4" fill="#ffffff" fill-opacity=".22"/>
     <text x="650" y="272">NO BACKEND</text>
   </g>
-  <text x="1144" y="272" text-anchor="end" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace" font-size="10.5" font-weight="600" letter-spacing="1.9" fill="#8ba0ba">v2.0 · GPL-3.0</text>
+  <text x="1144" y="272" text-anchor="end" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace" font-size="10.5" font-weight="600" letter-spacing="1.9" fill="#8ba0ba">v2.1 · GPL-3.0</text>
 </svg>
