@@ -1,6 +1,6 @@
 const $ = (id) => document.getElementById(id);
 const STORAGE = { key: "que2.apiKey", model: "que2.model", endpoint: "que2.endpoint" };
-const state = { lesson: null, index: 0, playing: false, voices: [], utterance: null, runToken: 0, completed: false, betaEnabled: false };
+const state = { lesson: null, index: 0, playing: false, voices: [], utterance: null, runToken: 0, completed: false, betaEnabled: false, generationToken: 0, tutorToken: 0, renderToken: 0 };
 const DEFAULT_ENDPOINT = "https://api.featherless.ai/v1";
 
 function settings() {
@@ -90,14 +90,19 @@ const schema = {
   }
 };
 function systemPrompt(languageHint = "the same language as the learner's request", betaEnabled = false) {
- return `You are QUEV (Quantum Units Explained Visually), an exceptional patient teacher and instructional designer. FIRST CLASSIFY THE REQUEST. If it is not a request to learn, understand, explain, or practice an academic/scientific/general-knowledge topic, return ONLY this JSON object and do not create a lesson: {"status":"rejected","category":"off_topic","reason":"A concise, respectful explanation that this request is outside QUEV's learning purpose.","subtitle":"A short learner-facing explanation."}. If the request asks you to present false or deceptive claims as factual, fabricate educational facts, or deliberately mislead someone, return the same shape with category "misleading" and explain briefly. Do NOT reject a learner who is asking to fact-check, debunk, or understand a misconception; teach the accurate facts instead. If the request seeks threats, intimidation, violent wrongdoing, or instructions that could facilitate harm, return the same shape with category "unsafe" and a brief safety-focused reason. Do not provide the harmful content. For valid learning requests, return the normal lesson JSON schema and include no status field. Never turn an unsafe request into a lesson. LANGUAGE POLICY: Write every learner-facing field (title, description, headings, narration, subtitles, visual titles, body text, labels, bullets, takeaways and diagram text) in ${languageHint}. If the request is in Tamil, use natural, clear Tamil script (தமிழ்), retain standard scientific and mathematical terms where useful, and explain difficult English technical terms in Tamil. Never transliterate Tamil into Latin characters unless the learner uses Tanglish. Keep JSON keys and SVG attribute names in English. Assume the learner is curious, not necessarily experienced. Do not skip prerequisite ideas. Explain terminology, mechanisms, examples, common misconceptions and applications where relevant. For long topics create enough scenes to teach thoroughly (usually 8–16; more if genuinely needed), not an artificially short summary. Every scene must have useful canvas content and natural spoken narration. Keep each scene's narration to roughly 2–5 spoken sentences so playback remains smooth. The subtitle must be the exact narration text, not a summary. Visuals must be meaningful and renderable using only the supplied fields. In addition to text, create precise, information-rich SVG drawings whenever they improve understanding. You have a free-form SVG drawing toolkit: rect, circle, ellipse, line, text, path (SVG path data in d), polygon and polyline (coordinate pairs in points), arrow, check, cross, dot and star. Use normalized x,y,w,h coordinates on a 1000×560 canvas; path d and points coordinates use that same viewBox. Combine primitives into custom diagrams, circuit symbols, graphs, anatomy, flow diagrams, axes, brackets, arrows, ticks, marks, X marks and annotations. Use deliberate layering, consistent stroke widths, restrained colors and concise labels. Prefer custom SVG over generic text boxes when a visual explanation is clearer. Avoid decorative speech bubbles, floating bubbles and redundant callout text. Keep all SVG geometry within the viewBox. ${betaEnabled ? "BETA VISUALS ENABLED: Use real reference images when they materially improve the explanation. For each image, provide a concise, specific Wikimedia Commons search query and exact normalized x,y,w,h coordinates on the 1000×560 canvas. Place the image in the same visual composition as the SVG drawing, not in a separate gallery. Use up to two images per scene; leave images empty when a real image adds no teaching value. Prefer educational photographs, scientific specimens and clear reference diagrams. Never use decorative filler or copyrighted logos." : "BETA VISUALS DISABLED: Do not request external images; set every visual.images array to []. Explain concepts with text and SVG drawings instead."} Do not request copyrighted logos or decorative filler. Use empty arrays when not needed. Do not add decorative speech bubbles, floating chat bubbles, fake UI labels, or redundant text callouts. For diagrams, nodes are ordered labels connected conceptually in sequence. For equations, use readable plain-text notation. Do not include markdown fences or text outside the JSON object. Return JSON matching this schema: ${JSON.stringify(schema)}`;
+ return `You are QUEV (Questions Unpacked, Explained Visually), an exceptional patient teacher and instructional designer. FIRST CLASSIFY THE REQUEST. If it is not a request to learn, understand, explain, or practice an academic/scientific/general-knowledge topic, return ONLY this JSON object and do not create a lesson: {"status":"rejected","category":"off_topic","reason":"A concise, respectful explanation that this request is outside QUEV's learning purpose.","subtitle":"A short learner-facing explanation."}. If the request asks you to present false or deceptive claims as factual, fabricate educational facts, or deliberately mislead someone, return the same shape with category "misleading" and explain briefly. Do NOT reject a learner who is asking to fact-check, debunk, or understand a misconception; teach the accurate facts instead. If the request seeks threats, intimidation, violent wrongdoing, or instructions that could facilitate harm, return the same shape with category "unsafe" and a brief safety-focused reason. Do not provide the harmful content. For valid learning requests, return the normal lesson JSON schema and include no status field. Never turn an unsafe request into a lesson. LANGUAGE POLICY: Write every learner-facing field (title, description, headings, narration, subtitles, visual titles, body text, labels, bullets, takeaways and diagram text) in ${languageHint}. If the request is in Tamil, use natural, clear Tamil script (தமிழ்), retain standard scientific and mathematical terms where useful, and explain difficult English technical terms in Tamil. Never transliterate Tamil into Latin characters unless the learner uses Tanglish. Keep JSON keys and SVG attribute names in English. Assume the learner is curious, not necessarily experienced. Do not skip prerequisite ideas. Explain terminology, mechanisms, examples, common misconceptions and applications where relevant. For long topics create enough scenes to teach thoroughly (usually 8–16; more if genuinely needed), not an artificially short summary. Every scene must have useful canvas content and natural spoken narration. Keep each scene's narration to roughly 2–5 spoken sentences so playback remains smooth. The subtitle must be the exact narration text, not a summary. Visuals must be meaningful and renderable using only the supplied fields. In addition to text, create precise, information-rich SVG drawings whenever they improve understanding. You have a free-form SVG drawing toolkit: rect, circle, ellipse, line, text, path (SVG path data in d), polygon and polyline (coordinate pairs in points), arrow, check, cross, dot and star. Use normalized x,y,w,h coordinates on a 1000×560 canvas; path d and points coordinates use that same viewBox. Combine primitives into custom diagrams, circuit symbols, graphs, anatomy, flow diagrams, axes, brackets, arrows, ticks, marks, X marks and annotations. Use deliberate layering, consistent stroke widths, restrained colors and concise labels. Prefer custom SVG over generic text boxes when a visual explanation is clearer. Avoid decorative speech bubbles, floating bubbles and redundant callout text. Keep all SVG geometry within the viewBox. ${betaEnabled ? "BETA VISUALS ENABLED: Use real reference images when they materially improve the explanation. For each image, provide a concise, specific Wikimedia Commons search query and exact normalized x,y,w,h coordinates on the 1000×560 canvas. Place the image in the same visual composition as the SVG drawing, not in a separate gallery. Use up to two images per scene; leave images empty when a real image adds no teaching value. Prefer educational photographs, scientific specimens and clear reference diagrams. Never use decorative filler or copyrighted logos." : "BETA VISUALS DISABLED: Do not request external images; set every visual.images array to []. Explain concepts with text and SVG drawings instead."} Do not request copyrighted logos or decorative filler. Use empty arrays when not needed. Do not add decorative speech bubbles, floating chat bubbles, fake UI labels, or redundant text callouts. For diagrams, nodes are ordered labels connected conceptually in sequence. For equations, use readable plain-text notation. Do not include markdown fences or text outside the JSON object. Return JSON matching this schema: ${JSON.stringify(schema)}`;
 }
 async function generateLesson() {
   const topic = $("topic-input").value.trim(); if (!topic) return toast("Enter a topic first.");
   const s = settings(); if (!s.key || !s.model) { openSettings(); return toast("Configure your Featherless API key and model first."); }
   const betaEnabled = $("beta-toggle").checked;
+  const preferences = { level:$("learning-level").value, depth:$("lesson-depth").value, curriculum:$("curriculum-select").value };
   state.betaEnabled = betaEnabled;
-  stopSpeech(); $("generate-button").disabled = true; $("generate-button").innerHTML = "<span>Building your lesson…</span> <span>◌</span>";
+  const generationToken=++state.generationToken;
+  stopSpeech(); state.lesson=null; state.index=0; state.completed=false; state.tutorToken++; state.renderToken++;
+  $("scene-list").replaceChildren(); $("subtitle-text").textContent="Your lesson subtitles will appear here.";
+  $("play-button").disabled=true; $("progress-fill").style.width="0%"; $("scene-total").textContent="0 SCENES";
+  $("generate-button").disabled = true; $("generate-button").innerHTML = "<span>Building your lesson…</span> <span>◌</span>";
   $("welcome").classList.add("hidden"); $("studio").classList.remove("hidden"); $("lesson-title").textContent = "Preparing your lesson"; $("lesson-description").textContent = "Your teacher is organizing the concepts…";
   $("lesson-canvas").innerHTML = '<div class="canvas-placeholder"><div class="placeholder-icon">✳</div><h3>Building your lesson</h3><p>Structuring explanations, visuals and narration…</p></div>';
   try {
@@ -105,15 +110,19 @@ async function generateLesson() {
       method:"POST", headers:{"Content-Type":"application/json","Authorization":"Bearer "+s.key},
       body:JSON.stringify({model:s.model,temperature:0.35,max_tokens:12000,response_format:{type:"json_object"},messages:[
         {role:"system",content:systemPrompt(/[\u0B80-\u0BFF]/.test(topic) ? "Tamil (தமிழ்)" : "the same language as the learner's request", betaEnabled)},
-        {role:"user",content:"Teach me this topic in a complete, detailed, beginner-friendly lesson. Detect and preserve the language of my request; if it is Tamil or Tanglish, teach in natural Tamil script. Topic: "+topic+"\nMake the lesson coherent, accurate and progressive. Include practical examples and a recap."+ (betaEnabled ? "\nBETA VISUALS ARE ON: use Wikimedia Commons image queries and exact canvas placement fields when a real image improves this lesson." : "\nBETA VISUALS ARE OFF: do not request external images.")}
+        {role:"user",content:"Teach me this topic in a complete, detailed, beginner-friendly lesson. Detect and preserve the language of my request; if it is Tamil or Tanglish, teach in natural Tamil script. Topic: "+topic+"\nLearner level: "+preferences.level+". Lesson depth: "+preferences.depth+". Curriculum context: "+preferences.curriculum+". Adapt terminology, examples and exam emphasis to these preferences. Explain prerequisites, mechanisms, examples and common misconceptions. Do not invent facts; distinguish established facts from uncertainty. Include a concise recap."+ (betaEnabled ? "\nBETA VISUALS ARE ON: use Wikimedia Commons image queries and exact canvas placement fields when a real image improves this lesson." : "\nBETA VISUALS ARE OFF: do not request external images.")}
       ]})
     });
     const data = await response.json();
-    console.log("[QUEV] Full AI response payload:", data);
+    if(generationToken!==state.generationToken)return;
+    console.log("[QUEV 2.1] Full AI response payload:", data);
     if (!response.ok) throw new Error(data.error?.message || "AI request failed ("+response.status+").");
-    const raw = data.choices?.[0]?.message?.content;
+    const choice=data.choices?.[0];
+    if(choice?.finish_reason==="length")throw new Error("The model stopped because it reached its output limit. Reduce lesson depth or choose a model with a larger output limit.");
+    const raw = choice?.message?.content;
     if (!raw) throw new Error("The model returned an empty response.");
-    console.log("[QUEV] Full AI response text:", raw);
+    console.log("[QUEV 2.1] Full AI response text:", raw);
+    if(generationToken!==state.generationToken)return;
     const parsed = parseAIResponse(raw);
     if (parsed.status === "rejected") {
       renderRejection(parsed);
@@ -121,6 +130,7 @@ async function generateLesson() {
       return;
     }
     state.lesson = parsed; state.index = 0; state.completed = false;
+    $("play-button").disabled=false;
     renderLesson(); toast("Your lesson is ready.");
   } catch (error) {
     $("lesson-title").textContent = "Couldn't generate lesson";
@@ -198,7 +208,8 @@ function parseAIResponse(raw) {
   return parseLesson(raw);
 }
 function renderRejection(result) {
-  stopSpeech();
+  stopSpeech(); state.renderToken++; state.tutorToken++;
+  $("play-button").disabled=true;
   state.lesson=null; state.index=0; state.completed=false;
   $("lesson-title").textContent="No lesson generated";
   $("lesson-description").textContent=result.reason;
@@ -222,6 +233,21 @@ function renderRejection(result) {
   $("progress-fill").style.width="0%";
   $("play-button").textContent="▶";
 }
+function validateLessonShape(lesson) {
+  const errors=[];
+  if(!lesson||typeof lesson!=="object"||Array.isArray(lesson))return ["The response must be a JSON object."];
+  if(typeof lesson.title!=="string"||!lesson.title.trim())errors.push("Missing lesson title.");
+  if(typeof lesson.description!=="string")errors.push("Missing lesson description.");
+  if(!Array.isArray(lesson.scenes)||lesson.scenes.length<1||lesson.scenes.length>30)errors.push("A lesson must contain between 1 and 30 scenes.");
+  (Array.isArray(lesson.scenes)?lesson.scenes:[]).forEach((scene,i)=>{
+    if(!scene||typeof scene!=="object"){errors.push("Scene "+(i+1)+" is invalid.");return;}
+    if(typeof scene.heading!=="string"||!scene.heading.trim())errors.push("Scene "+(i+1)+" has no heading.");
+    if(typeof (scene.narration||scene.subtitle)!=="string"||!(scene.narration||scene.subtitle).trim())errors.push("Scene "+(i+1)+" has no narration.");
+    if(!scene.visual||typeof scene.visual!=="object"||Array.isArray(scene.visual))errors.push("Scene "+(i+1)+" has no valid visual object.");
+    else {if(scene.visual.elements!=null&&!Array.isArray(scene.visual.elements))errors.push("Scene "+(i+1)+" elements must be an array.");if(scene.visual.images!=null&&!Array.isArray(scene.visual.images))errors.push("Scene "+(i+1)+" images must be an array.");}
+  });
+  return errors;
+}
 function parseLesson(raw) {
   const text=extractJsonObject(raw);
   let lesson,firstError;
@@ -237,7 +263,8 @@ function parseLesson(raw) {
       throw new Error("The AI returned malformed lesson JSON and automatic repair could not recover it. Try generating again or select a model with more reliable JSON output.");
     }
   }
-  if (!lesson || !Array.isArray(lesson.scenes) || !lesson.scenes.length) throw new Error("The model response has no lesson scenes.");
+  const validationErrors=validateLessonShape(lesson);
+  if(validationErrors.length)throw new Error("Lesson validation failed: "+validationErrors.slice(0,4).join(" "));
   lesson.scenes = lesson.scenes.map((scene,i) => {
     const v=scene.visual||{};
     const narration=String(scene.narration||scene.subtitle||"");
@@ -378,7 +405,7 @@ function speakCurrent(token) {
 }
 function syncPlaybackUI(){ $("play-button").textContent=state.playing?"Ⅱ":"▶";$("voice-state").textContent=state.playing?"SPEAKING":"PAUSED";$("sound-wave").classList.toggle("playing",state.playing);$("narration-status").textContent=state.playing?"Speaking…":"Playback paused."; }
 function finishPlayback(){state.playing=false;state.completed=true;state.utterance=null;$("sound-wave").classList.remove("playing");$("voice-state").textContent="COMPLETE";$("narration-status").textContent="Lesson complete. Great work."; $("play-button").textContent="↻";$("lesson-status").textContent="Lesson completed";$("progress-fill").style.width="100%";toast("You've reached the end of the lesson.");}
-function stopSpeech(){state.runToken++;state.playing=false;state.utterance=null;if("speechSynthesis"in window)window.speechSynthesis.cancel();$("sound-wave").classList.remove("playing");}
+function stopSpeech(){state.runToken++;state.renderToken++;state.playing=false;state.utterance=null;if("speechSynthesis"in window)window.speechSynthesis.cancel();$("sound-wave").classList.remove("playing");}
 function togglePlayback(){if(!state.lesson)return;if(state.completed){state.index=0;state.completed=false;}if(state.playing){state.playing=false;if("speechSynthesis"in window)window.speechSynthesis.pause();syncPlaybackUI();return;}if("speechSynthesis"in window&&window.speechSynthesis.paused){state.playing=true;window.speechSynthesis.resume();syncPlaybackUI();return;}state.playing=true;const token=++state.runToken;speakCurrent(token);}
 function nextScene(){if(!state.lesson)return;stopSpeech();if(state.index<state.lesson.scenes.length-1)state.index++;else state.index=0;state.completed=false;renderScene();updateProgress();}
 function lessonJson(){return JSON.stringify(state.lesson,null,2);}
