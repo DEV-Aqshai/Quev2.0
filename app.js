@@ -102,8 +102,8 @@ async function generateLesson() {
     const response = await fetch(s.endpoint + "/chat/completions", {
       method:"POST", headers:{"Content-Type":"application/json","Authorization":"Bearer "+s.key},
       body:JSON.stringify({model:s.model,temperature:0.35,max_tokens:12000,response_format:{type:"json_object"},messages:[
-        {role:"system",content:systemPrompt(/[\\u0B80-\\u0BFF]/.test(topic) ? "Tamil (தமிழ்)" : "the same language as the learner's request")},
-        {role:"user",content:"Teach me this topic in a complete, detailed, beginner-friendly lesson. Detect and preserve the language of my request; if it is Tamil or Tanglish, teach in natural Tamil script. Topic: "+topic+"\\nMake the lesson coherent, accurate and progressive. Include practical examples and a recap."}
+        {role:"system",content:systemPrompt(/[\u0B80-\u0BFF]/.test(topic) ? "Tamil (தமிழ்)" : "the same language as the learner's request")},
+        {role:"user",content:"Teach me this topic in a complete, detailed, beginner-friendly lesson. Detect and preserve the language of my request; if it is Tamil or Tanglish, teach in natural Tamil script. Topic: "+topic+"\nMake the lesson coherent, accurate and progressive. Include practical examples and a recap."}
       ]})
     });
     const data = await response.json();
@@ -206,8 +206,8 @@ async function renderAdvancedVisual(scene,visual){
     else if(item.type==="ellipse")el=svgNode("ellipse",{cx:x+w/2,cy:y+h/2,rx:w/2,ry:h/2,fill,stroke,"stroke-width":sw});
     else if(item.type==="line")el=svgNode("line",{x1:x,y1:y,x2:x+w,y2:y+h,stroke,"stroke-width":sw});
     else if(item.type==="arrow")el=svgNode("line",{x1:x,y1:y,x2:x+w,y2:y+h,stroke,"stroke-width":sw,"marker-end":"url(#quev-arrow)"});
-    else if(item.type==="path"&&/^[\\s\\d.,MmLlHhVvCcSsQqTtAaZz+-]+$/.test(item.d||""))el=svgNode("path",{d:item.d,fill,stroke,"stroke-width":sw,"stroke-linecap":"round","stroke-linejoin":"round"});
-    else if((item.type==="polygon"||item.type==="polyline")&&/^[\\s\\d.,+-]+$/.test(item.points||""))el=svgNode(item.type,{points:item.points,fill:item.type==="polygon"?fill:"none",stroke,"stroke-width":sw,"stroke-linecap":"round","stroke-linejoin":"round"});
+    else if(item.type==="path"&&/^[\s\d.,MmLlHhVvCcSsQqTtAaZz+-]+$/.test(item.d||""))el=svgNode("path",{d:item.d,fill,stroke,"stroke-width":sw,"stroke-linecap":"round","stroke-linejoin":"round"});
+    else if((item.type==="polygon"||item.type==="polyline")&&/^[\s\d.,+-]+$/.test(item.points||""))el=svgNode(item.type,{points:item.points,fill:item.type==="polygon"?fill:"none",stroke,"stroke-width":sw,"stroke-linecap":"round","stroke-linejoin":"round"});
     else if(item.type==="check")el=svgNode("path",{d:"M "+(x+w*.08)+" "+(y+h*.52)+" L "+(x+w*.38)+" "+(y+h*.82)+" L "+(x+w*.92)+" "+(y+h*.15),fill:"none",stroke,"stroke-width":Math.max(3,sw*1.7),"stroke-linecap":"round","stroke-linejoin":"round"});
     else if(item.type==="cross")el=svgNode("path",{d:"M "+(x+w*.15)+" "+(y+h*.15)+" L "+(x+w*.85)+" "+(y+h*.85)+" M "+(x+w*.85)+" "+(y+h*.15)+" L "+(x+w*.15)+" "+(y+h*.85),fill:"none",stroke,"stroke-width":Math.max(3,sw*1.7),"stroke-linecap":"round"});
     else if(item.type==="dot")el=svgNode("circle",{cx:x+w/2,cy:y+h/2,r:Math.max(3,Math.min(w||12,h||12)/2),fill:fill==="none"?stroke:fill,stroke,"stroke-width":sw});
@@ -253,7 +253,7 @@ function speakCurrent(token) {
   if(!("speechSynthesis" in window)){state.playing=false;toast("This browser does not support speech synthesis.");return;}
   const utterance=new SpeechSynthesisUtterance(scene.narration||scene.subtitle);
   const requestedVoice=selectedVoice();
-  const tamilText=/[\\u0B80-\\u0BFF]/.test(scene.narration||scene.subtitle||"");
+  const tamilText=/[\u0B80-\u0BFF]/.test(scene.narration||scene.subtitle||"");
   const tamilVoice=tamilText?state.voices.find(v=>/^ta([_-]|$)/i.test(v.lang)):null;
   const voice=requestedVoice||tamilVoice||null; if(voice)utterance.voice=voice;
   if(tamilText)utterance.lang=voice?.lang||"ta-IN";
