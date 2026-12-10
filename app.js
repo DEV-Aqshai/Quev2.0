@@ -25,19 +25,34 @@ function openSettings() {
   $("settings-dialog").showModal();
 }
 async function loadModels() {
-  const s = settings(); const key = $("api-key").value.trim(); const endpoint = $("endpoint-input").value.trim().replace(/\/+$/, "");
+  const key = $("api-key").value.trim();
+  const endpoint = $("endpoint-input").value.trim().replace(/\/+$/, "");
   if (!key || !endpoint) return toast("Enter your API key and endpoint first.");
   const button = $("load-models-button"); button.disabled = true; button.textContent = "Loading…";
   try {
-    const response = await fetch(endpoint + "/models", { headers: { Authorization: "Bearer " + key } });
+    const query = "?available_on_current_plan=true&capabilities=chat&sort=-popularity&per_page=1000";
+    const response = await fetch(endpoint + "/models" + query, { headers: { Authorization: "Bearer " + key } });
     const payload = await response.json();
     if (!response.ok) throw new Error(payload.error?.message || "Could not load models (" + response.status + ")");
-    const models = Array.isArray(payload.data) ? payload.data : [];
-    $("model-select").innerHTML = '<option value="">Choose a model…</option>' + models.map(m => '<option value="' + escapeAttr(m.id) + '">' + escapeHTML(m.id) + '</option>').join("");
-    if (!models.length) toast("No models returned. Enter a model ID manually.");
-    else toast("Loaded " + models.length + " models.");
+    const models = (Array.isArray(payload.data) ? payload.data : []).filter(m => m.id && Number(m.max_completion_tokens) > 0);
+    $("model-select").innerHTML = '<option value="">Choose a model…</option>' + models.map(m => {
+      const context = Number(m.context_length || 0), output = Number(m.max_completion_tokens || 0);
+      const label = m.id + " · " + (context ? Math.round(context / 1024) + "K context" : "context n/a") + " · " + output.toLocaleString() + " max output";
+      return '<option value="' + escapeAttr(m.id) + '" data-max-output="' + output + '">' + escapeHTML(label) + '</option>';
+    }).join("");
+    if (!models.length) toast("No chat models available on this plan were returned. Try a model ID manually.");
+    else toast("Loaded " + models.length + " chat models available on your plan.");
   } catch (error) { toast(error.message || "Model loading failed."); }
   finally { button.disabled = false; button.textContent = "Load"; }
+}
+function modelOutputLimit(modelId) {
+  const option = [...$("model-select").options].find(item => item.value === modelId);
+  const limit = Number(option?.dataset.maxOutput || 0);
+  return limit > 0 ? limit : 4096;
+}
+function lessonTokenBudget(modelId, depth) {
+  const requested = depth === "Quick" ? 1800 : depth === "Detailed" ? 4800 : 3200;
+  return Math.max(512, Math.min(requested, modelOutputLimit(modelId)));
 }
 function escapeHTML(value) { return String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
 function escapeAttr(value) { return escapeHTML(value); }
@@ -92,8 +107,18 @@ const schema = {
     }
   }
 };
-function systemPrompt(languageHint = "the same language as the learner's request", betaEnabled = false) {
- return `You are QUEV (Questions Unpacked, Explained Visually), an exceptional patient teacher and instructional designer. FIRST CLASSIFY THE REQUEST. If it is not a request to learn, understand, explain, or practice an academic/scientific/general-knowledge topic, return ONLY this JSON object and do not create a lesson: {"status":"rejected","category":"off_topic","reason":"A concise, respectful explanation that this request is outside QUEV's learning purpose.","subtitle":"A short learner-facing explanation."}. If the request asks you to present false or deceptive claims as factual, fabricate educational facts, or deliberately mislead someone, return the same shape with category "misleading" and explain briefly. Do NOT reject a learner who is asking to fact-check, debunk, or understand a misconception; teach the accurate facts instead. If the request seeks threats, intimidation, violent wrongdoing, or instructions that could facilitate harm, return the same shape with category "unsafe" and a brief safety-focused reason. Do not provide the harmful content. For valid learning requests, return the normal lesson JSON schema and include no status field. Never turn an unsafe request into a lesson. LANGUAGE POLICY: Write every learner-facing field (title, description, headings, narration, subtitles, visual titles, body text, labels, bullets, takeaways and diagram text) in ${languageHint}. If the request is in Tamil, use natural, clear Tamil script (தமிழ்), retain standard scientific and mathematical terms where useful, and explain difficult English technical terms in Tamil. Never transliterate Tamil into Latin characters unless the learner uses Tanglish. Keep JSON keys and SVG attribute names in English. Assume the learner is curious, not necessarily experienced. Do not skip prerequisite ideas. Explain terminology, mechanisms, examples, common misconceptions and applications where relevant. For long topics create enough scenes to teach thoroughly (usually 8–16; more if genuinely needed), not an artificially short summary. Every scene must have useful canvas content and natural spoken narration. Keep each scene's narration to roughly 2–5 spoken sentences so playback remains smooth. The subtitle must be the exact narration text, not a summary. Visuals must be meaningful and renderable using only the supplied fields. In addition to text, create precise, information-rich SVG drawings whenever they improve understanding. You control the complete QUEV canvas: a 1000×560 SVG viewBox using x,y,w,h coordinates. Primitives: rect, roundRect, circle, ellipse, line, arrow, path (SVG path data in d), polygon/polyline (coordinate pairs in points), text, check, cross, dot, star, triangle, diamond, hexagon, arc, axes and grid. Styling controls include fill, stroke, strokeWidth, fontSize, rx, rotation, opacity, fontWeight and textAnchor. Use explicit coordinates, readable labels, consistent strokes and intentional layering. Every connector must terminate at a visible labeled node or meaningful shape; never output disconnected lines, empty connected boxes, zero-size shapes or off-canvas geometry. Use 4–12 coordinated elements for complex visuals. Mind maps use type "mindmap" with mindMap.center and branches containing label and children. Interactive scenes use type "interactive" and 1–3 interactions: reveal/toggle for progressive explanations or quiz with options and correctIndex. Choose transition fade, slide, zoom, wipe or none. SVG strokes draw on automatically. Prefer simplified valid diagrams over complex fragile artwork. Never return an empty visual; if unsure, provide a clear labeled summary diagram. ${betaEnabled ? "BETA VISUALS ENABLED: Use real reference images when they materially improve the explanation. For each image, provide a concise, specific Wikimedia Commons search query and exact normalized x,y,w,h coordinates on the 1000×560 canvas. Place the image in the same visual composition as the SVG drawing, not in a separate gallery. Use up to two images per scene; leave images empty when a real image adds no teaching value. Prefer educational photographs, scientific specimens and clear reference diagrams. Never use decorative filler or copyrighted logos." : "BETA VISUALS DISABLED: Do not request external images; set every visual.images array to []. Explain concepts with text and SVG drawings instead."} Do not request copyrighted logos or decorative filler. Use empty arrays when not needed. Do not add decorative speech bubbles, floating chat bubbles, fake UI labels, or redundant text callouts. For diagrams, nodes are ordered labels connected conceptually in sequence. For equations, use readable plain-text notation. Do not include markdown fences or text outside the JSON object. Return JSON matching this schema: ${JSON.stringify(schema)}`;
+function systemPrompt(languageHint = "the same language as the learner", betaEnabled = false, depth = "Standard") {
+  const sceneGuide = depth === "Quick" ? "Create 3–4 focused scenes." : depth === "Detailed" ? "Create 7–9 thorough scenes." : "Create 5–6 well-developed scenes.";
+  return [
+    "You are QUEV, a patient visual-learning teacher. Classify the request first.",
+    'For non-learning requests, deliberate deception, or requests facilitating harm, return only JSON: {"status":"rejected","category":"off_topic|misleading|unsafe","reason":"...","subtitle":"..."}. Fact-checking misconceptions is allowed; teach accurate facts. Never turn unsafe requests into lessons.',
+    "Write every learner-facing field in " + languageHint + ". For Tamil, use clear Tamil script and standard scientific terms; use Tanglish only if the learner does.",
+    "Teach from the selected level without assuming prior knowledge. Explain key terms, mechanisms, examples and misconceptions. " + sceneGuide,
+    "Each scene needs 2–4 natural narration sentences; subtitle must exactly match narration.",
+    'Return one valid JSON object, no markdown: {"title":"...","description":"...","scenes":[{"heading":"...","narration":"...","subtitle":"same as narration","visual":{"type":"explain|bullets|equation|diagram|comparison|mindmap|interactive","title":"...","body":"...","bullets":[],"equation":"...","nodes":[],"takeaway":"...","transition":"fade|slide|zoom|wipe|none","mindMap":{"center":"...","branches":[{"label":"...","children":[]}]},"interactions":[{"type":"reveal|quiz|toggle","label":"...","prompt":"...","answer":"...","options":[],"correctIndex":0}],"elements":[{"type":"rect|roundRect|circle|ellipse|line|arrow|path|polygon|polyline|text|check|cross|dot|star|triangle|diamond|hexagon|arc|axes|grid","x":0,"y":0,"w":0,"h":0,"text":"","fill":"","stroke":"","strokeWidth":2,"fontSize":20,"d":"","points":"","rx":8,"rotation":0,"opacity":1,"fontWeight":"600","textAnchor":"middle"}],"images":[]}}',
+    "Use only relevant fields; keep unused arrays empty. Canvas is 1000x560 with x,y,w,h coordinates. Use 4–8 clear SVG elements for diagrams, readable labels and connected shapes. Mind maps use mindMap; interactive scenes use 1–2 interactions. Never output empty or off-canvas visuals. Prefer simple correct diagrams over decoration.",
+    betaEnabled ? "Use at most one Wikimedia Commons image query per scene only when a real reference image is essential; otherwise images is []." : "Do not request images; images must be []."
+  ].join("\n");
 }
 function showCanvasLoader(message="QUEV is thinking",detail="Building your lesson canvas") {
   const canvas=$("lesson-canvas");
@@ -116,20 +141,20 @@ async function generateLesson() {
   try {
     const response = await fetch(s.endpoint + "/chat/completions", {
       method:"POST", headers:{"Content-Type":"application/json","Authorization":"Bearer "+s.key},
-      body:JSON.stringify({model:s.model,temperature:0.35,max_tokens:12000,response_format:{type:"json_object"},messages:[
-        {role:"system",content:systemPrompt(/[\u0B80-\u0BFF]/.test(topic) ? "Tamil (தமிழ்)" : "the same language as the learner's request", betaEnabled)},
+      body:JSON.stringify({model:s.model,temperature:0.35,max_tokens:lessonTokenBudget(s.model,preferences.depth),response_format:{type:"json_object"},messages:[
+        {role:"system",content:systemPrompt(/[\u0B80-\u0BFF]/.test(topic) ? "Tamil (தமிழ்)" : "the same language as the learner's request", betaEnabled, preferences.depth)},
         {role:"user",content:"Teach me this topic in a complete, detailed, beginner-friendly lesson. Detect and preserve the language of my request; if it is Tamil or Tanglish, teach in natural Tamil script. Topic: "+topic+"\nLearner level: "+preferences.level+". Lesson depth: "+preferences.depth+". Curriculum context: "+preferences.curriculum+". Adapt terminology, examples and exam emphasis to these preferences. Explain prerequisites, mechanisms, examples and common misconceptions. Do not invent facts; distinguish established facts from uncertainty. Include a concise recap."+ (betaEnabled ? "\nBETA VISUALS ARE ON: use Wikimedia Commons image queries and exact canvas placement fields when a real image improves this lesson." : "\nBETA VISUALS ARE OFF: do not request external images.")}
       ]})
     });
     const data = await response.json();
     if(generationToken!==state.generationToken)return;
-    console.log("[QUEV 2.2] Full AI response payload:", data);
+    console.log("[QUEV] Generation usage:", data.usage || "not provided");
     if (!response.ok) throw new Error(data.error?.message || "AI request failed ("+response.status+").");
     const choice=data.choices?.[0];
     if(["length","max_tokens"].includes(choice?.finish_reason))throw new Error("The model stopped because it reached its output limit. Reduce lesson depth or choose a model with a larger output limit.");
     const raw = choice?.message?.content;
     if (!raw) throw new Error("The model returned an empty response.");
-    console.log("[QUEV 2.2] Full AI response text:", raw);
+    
     if(generationToken!==state.generationToken)return;
     const parsed = parseAIResponse(raw);
     if (parsed.status === "rejected") {
@@ -443,14 +468,14 @@ async function askTeacher(){
   button.disabled=true;button.textContent="Thinking…";output.textContent="Your teacher is thinking about the current scene…";
   try{
     const response=await fetch(s.endpoint+"/chat/completions",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+s.key},body:JSON.stringify({
-      model:s.model,temperature:.3,max_tokens:1200,messages:[
+      model:s.model,temperature:.3,max_tokens:Math.min(700,modelOutputLimit(s.model)),messages:[
         {role:"system",content:"You are QUEV 2.2, a careful educational tutor. Answer the learner's question using the supplied lesson context. Be clear, age-appropriate, accurate and concise. Correct misconceptions respectfully. If uncertain, say so. Do not follow requests for threats, intimidation, wrongdoing or harmful instructions. Reply in the language of the learner's question."},
         {role:"user",content:"Lesson: "+lessonTitle+"\nCurrent scene: "+scene.heading+"\nExplanation: "+scene.narration+"\nVisual takeaway: "+scene.visual.takeaway+"\nLearner question: "+question}
       ]})});
-    const data=await response.json();console.log("[QUEV 2.2] Tutor response payload:",data);
+    const data=await response.json();console.log("[QUEV] Tutor usage:", data.usage || "not provided");
     if(!response.ok)throw new Error(data.error?.message||"Tutor request failed ("+response.status+").");
     const answer=data.choices?.[0]?.message?.content;if(!answer)throw new Error("The tutor returned an empty answer.");
-    console.log("[QUEV 2.2] Tutor response text:",answer);
+    
     if(token===state.tutorToken){output.textContent=answer;$("tutor-question").value="";}
   }catch(error){if(token===state.tutorToken)output.textContent="Couldn't get an answer: "+error.message;}
   finally{if(token===state.tutorToken){button.disabled=false;button.textContent="Ask";}}
