@@ -103,7 +103,7 @@ async function generateLesson() {
   $("scene-list").replaceChildren(); $("subtitle-text").textContent="Your lesson subtitles will appear here.";
   $("play-button").disabled=true; $("progress-fill").style.width="0%"; $("scene-total").textContent="0 SCENES";
   $("generate-button").disabled = true; $("generate-button").innerHTML = "<span>Building your lesson…</span> <span>◌</span>";
-  $("welcome").classList.add("hidden"); $("studio").classList.remove("hidden"); $("lesson-title").textContent = "Preparing your lesson"; $("lesson-description").textContent = "Your teacher is organizing the concepts…";
+  $("welcome").classList.add("hidden"); $("studio").classList.remove("hidden"); $("tutor-card").classList.add("hidden"); $("lesson-title").textContent = "Preparing your lesson"; $("lesson-description").textContent = "Your teacher is organizing the concepts…";
   $("lesson-canvas").innerHTML = '<div class="canvas-placeholder"><div class="placeholder-icon">✳</div><h3>Building your lesson</h3><p>Structuring explanations, visuals and narration…</p></div>';
   try {
     const response = await fetch(s.endpoint + "/chat/completions", {
@@ -118,7 +118,7 @@ async function generateLesson() {
     console.log("[QUEV 2.1] Full AI response payload:", data);
     if (!response.ok) throw new Error(data.error?.message || "AI request failed ("+response.status+").");
     const choice=data.choices?.[0];
-    if(choice?.finish_reason==="length")throw new Error("The model stopped because it reached its output limit. Reduce lesson depth or choose a model with a larger output limit.");
+    if(["length","max_tokens"].includes(choice?.finish_reason))throw new Error("The model stopped because it reached its output limit. Reduce lesson depth or choose a model with a larger output limit.");
     const raw = choice?.message?.content;
     if (!raw) throw new Error("The model returned an empty response.");
     console.log("[QUEV 2.1] Full AI response text:", raw);
@@ -135,6 +135,7 @@ async function generateLesson() {
   } catch (error) {
     if(generationToken!==state.generationToken)return;
     $("play-button").disabled=false;
+    $("tutor-card").classList.add("hidden");
     $("lesson-title").textContent = "Couldn't generate lesson";
     $("lesson-description").textContent = error.message;
     $("lesson-canvas").innerHTML = '<div class="canvas-placeholder"><h3>Something went wrong</h3><p>'+escapeHTML(error.message)+'</p></div>';
@@ -217,6 +218,7 @@ function renderRejection(result) {
   if($("ask-teacher-button")){$("ask-teacher-button").disabled=false;$("ask-teacher-button").textContent="Ask";}
   if($("tutor-answer"))$("tutor-answer").textContent="This request was not converted into a lesson.";
   state.lesson=null; state.index=0; state.completed=false;
+  $("tutor-card").classList.add("hidden");
   $("lesson-title").textContent="No lesson generated";
   $("lesson-description").textContent=result.reason;
   $("lesson-canvas").replaceChildren();
@@ -284,6 +286,7 @@ function parseLesson(raw) {
   return lesson;
 }
 function renderLesson() {
+  $("tutor-card").classList.remove("hidden");
   const l=state.lesson; $("lesson-title").textContent=l.title; $("lesson-description").textContent=l.description;
   $("scene-total").textContent=l.scenes.length+" SCENES";
   $("scene-list").innerHTML=l.scenes.map((scene,i)=>'<li data-index="'+i+'" class="'+(i===state.index?"active":"")+'"><span>'+String(i+1).padStart(2,"0")+'</span><span>'+escapeHTML(scene.heading)+'</span></li>').join("");
